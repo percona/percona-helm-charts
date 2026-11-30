@@ -45,7 +45,7 @@ crVersion: 3.1.1
 #   labels:
 #     example-label: value
 repository: docker.io/percona/percona-distribution-postgresql
-image: docker.io/percona/percona-distribution-postgresql:18.7.1-1
+image: docker.io/percona/percona-distribution-postgresql:18.7.1-2
 imagePullPolicy: Always
 imagePullSecrets: []
 postgresVersion: 18
@@ -423,7 +423,7 @@ instances:
 proxy:
   pgBouncer:
     replicas: 3
-    image: docker.io/percona/percona-pgbouncer:1.26.1-1
+    image: docker.io/percona/percona-pgbouncer:1.26.1-2
 #    paused: true
 #    env:
 #    - name: MY_ENV
@@ -591,7 +591,7 @@ backups:
 #    envFrom:
 #    - secretRef:
 #        name: backup-env-secret
-    image: docker.io/percona/percona-pgbackrest:2.60.0-1
+    image: docker.io/percona/percona-pgbackrest:2.60.1-2
 #    containers:
 #      pgbackrest:
 #        resources:
@@ -771,7 +771,7 @@ pmm:
   enabled: false
   image:
     repository: docker.io/percona/pmm-client
-    tag: 3.10.0
+    tag: 3.11.0
 #  imagePullPolicy: IfNotPresent
 #  secret: cluster1-pmm-secret
   serverHost: monitoring-service
