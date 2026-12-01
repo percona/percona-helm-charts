@@ -1112,7 +1112,7 @@ helm upgrade pmm-ha -f values.yaml --namespace pmm percona/pmm-ha
 
 This will check updates in the repo and upgrade deployment if the updates are available. The rolling update strategy ensures zero-downtime upgrades.
 
-Helm installs CRDs only once and never upgrades them. If the operators came from an older `pmm-ha-dependencies` (for example 1.1.0, whose PerconaPGCluster CRD caps `postgresVersion` at 17), apply the current CRDs before upgrading, or the install fails with `spec.postgresVersion in body should be less than or equal to 17`:
+Helm installs CRDs only once and never upgrades them. If the operators came from an older `pmm-ha-dependencies` (for example 1.0.0, whose PerconaPGCluster CRD caps `postgresVersion` at 17), apply the current CRDs before upgrading, or the install fails with `spec.postgresVersion in body should be less than or equal to 17`:
 
 ```sh
 # use the pg-operator version your pmm-ha-dependencies release pins (3.1.0 in 1.2.0)
