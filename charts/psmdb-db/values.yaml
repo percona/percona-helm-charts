@@ -1209,10 +1209,11 @@ logcollector:
 #                 echo 'ERROR: failed to rotate mongod.log with mongosh' >&2
 #                 exit 1
 #             fi
-#             find /data/db/logs/ -type f -name 'mongod.log.*' -mtime +7 -delete
+#             LOG_PATH=/data/db/logs/mongod.log MAX_FILE_KIB=512000 MAX_COUNT=7 DAYS=7 \
+#                 bash /opt/percona/logcollector/logrotate/mongodb-log-retention.sh || exit 1
 #         endscript
 #      }
-
+#      
 #      /data/db/logs/mongos.full.log {
 #         daily
 #         maxsize 500M
@@ -1247,7 +1248,8 @@ logcollector:
 #                 echo 'ERROR: failed to rotate mongos.log with mongosh' >&2
 #                 exit 1
 #             fi
-#             find /data/db/logs/ -type f -name 'mongos.log.*' -mtime +7 -delete
+#             LOG_PATH=/data/db/logs/mongos.log MAX_FILE_KIB=512000 MAX_COUNT=7 DAYS=7 \
+#                 bash /opt/percona/logcollector/logrotate/mongodb-log-retention.sh || exit 1
 #         endscript
 #      }
 #    extraConfig:
