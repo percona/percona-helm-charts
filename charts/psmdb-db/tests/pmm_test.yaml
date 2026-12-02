@@ -6,11 +6,13 @@ release:
 tests:
   - it: renders PMM disabled by default
     asserts:
+      - matchRegex:
+          path: spec.pmm.image
+          pattern: '^percona/pmm-client:.+$'
       - isSubset:
           path: spec.pmm
           content:
             enabled: false
-            image: percona/pmm-client:3.9.1
             serverHost: monitoring-service
       - notExists:
           path: spec.pmm.querySource

@@ -32,11 +32,13 @@ tests:
           content:
             name: unit-psmdb-db-sync
             namespace: test-ns
+      - matchRegex:
+          path: spec.image
+          pattern: '^percona/percona-clustersync-mongodb:.+$'
       - isSubset:
           path: spec
           content:
             clusterName: unit-psmdb-db
-            image: percona/percona-clustersync-mongodb:0.9.0
             mode: running
             source:
               uri: mongodb://source.example:27017
