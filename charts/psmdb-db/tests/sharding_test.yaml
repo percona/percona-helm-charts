@@ -217,3 +217,22 @@ tests:
           value: |
             #!/bin/sh
             echo router-ready
+
+  - it: omits the config server startup probe by default
+    asserts:
+      - notExists:
+          path: spec.sharding.configsvrReplSet.startupProbe
+
+  - it: renders a custom config server startup probe
+    set:
+      sharding.configrs.startupProbe:
+        failureThreshold: 8640
+        periodSeconds: 10
+        timeoutSeconds: 10
+    asserts:
+      - equal:
+          path: spec.sharding.configsvrReplSet.startupProbe
+          value:
+            failureThreshold: 8640
+            periodSeconds: 10
+            timeoutSeconds: 10
