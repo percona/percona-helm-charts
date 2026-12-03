@@ -16,6 +16,10 @@ tests:
             size: 3
             image: default-image:default-tag
             autoRecovery: true
+            autoConfig:
+              enabled: true
+              loadType: someWrites
+              version: 8.4.0
             readinessDelaySec: 15
             livenessDelaySec: 300
             annotations: {}
@@ -68,6 +72,10 @@ tests:
             size: 5
             image: changed-image:changed-tag
             autoRecovery: false
+            autoConfig:
+              enabled: false
+              loadType: heavyWrites
+              version: 8.0.42
             readinessDelaySec: 20
             livenessDelaySec: 40
             annotations:
@@ -138,6 +146,27 @@ tests:
               periodSeconds: 11
               successThreshold: 1
               timeoutSeconds: 6
+
+  - it: test_pxc omits autoConfig when unset
+    set:
+      pxc.autoConfig: null
+    asserts:
+      - notExists:
+          path: spec.pxc.autoConfig
+
+  - it: test_pxc renders autoConfig when defined
+    set:
+      pxc.autoConfig:
+        enabled: true
+        loadType: mostlyReads
+        version: 8.0.42
+    asserts:
+      - equal:
+          path: spec.pxc.autoConfig
+          value:
+            enabled: true
+            loadType: mostlyReads
+            version: 8.0.42
 
   - it: test_pxc uses an existing cluster secret name and emptyDir when persistence is disabled
     set:

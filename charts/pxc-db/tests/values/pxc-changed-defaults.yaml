@@ -4,6 +4,10 @@ pxc:
     repository: changed-image
     tag: changed-tag
   autoRecovery: false
+  autoConfig:
+    enabled: false
+    loadType: heavyWrites
+    version: 8.0.42
   readinessDelaySec: 20
   livenessDelaySec: 40
   annotations:

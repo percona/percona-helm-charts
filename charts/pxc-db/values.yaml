@@ -80,6 +80,10 @@ pxc:
     tag: 8.4.8-8.1
   # imagePullPolicy: Always
   autoRecovery: true
+  autoConfig:
+    enabled: true
+    loadType: someWrites
+    version: 8.4.0
   # expose:
   #   enabled: true
   #   type: LoadBalancer
