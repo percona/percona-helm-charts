@@ -380,7 +380,9 @@ set to, and the OpenShift overlay moves it to 8443 because `restricted-v2` canno
 Substitute that port for 443 everywhere below if you changed it.
 
 `pmm-ha-haproxy` publishes only that HTTPS port, so a `LoadBalancer` or `NodePort` service type
-does not expose the HAProxy stats page, which has no authentication. The page is read-only, and
+does not expose the HAProxy stats page, which has no authentication. (Helm 4 keeps the
+subchart's ports 80 and 1024 on the Service when you pass no `haproxy` value at all, which means
+the default `ClusterIP` type.) The page is read-only, and
 like any metrics endpoint it remains readable by anything that can reach the HAProxy pod IPs. To
 open it for debugging, port-forward to the stats Service and browse
 `http://localhost:1024/stats`. The command and URL use the defaults; substitute your
@@ -489,7 +491,7 @@ Consequences:
 | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |----------------------|
 | `image.repository`                   | PMM image repository                                                                                                                                                                                                                          | `percona/pmm-server` |
 | `image.pullPolicy`                   | PMM image pull policy                                                                                                                                                                                                                         | `IfNotPresent`       |
-| `image.tag`                          | PMM image tag (immutable tags are recommended)                                                                                                                                                                                                | `3.10.0`             |
+| `image.tag`                          | PMM image tag (immutable tags are recommended)                                                                                                                                                                                                | `3.11.0`             |
 | `image.imagePullSecrets`             | Global Docker registry secret names as an array                                                                                                                                                                                               | `[]`                 |
 | `pmmEnv.PMM_ENABLE_UPDATES`             | Enable a periodic check for new PMM versions as well as ability to apply upgrades using the UI (need to be disabled in k8s environment as updates rolled with helm/container update)                                                        | `0`                  |
 | `dataRetentionDays`                  | Data retention in whole days, applied to metrics and Query Analytics alike. The only way to set retention in HA. See [Data retention](#data-retention)                                                                                         | `30`                 |
@@ -517,7 +519,7 @@ Consequences:
 | `pmmClient.fsGroup`                  | Group that owns the PMM Client data volume. Ignored when `openshift` is `true` | `1002`                                                                                         |
 | `pmmClient.image.repository`         | PMM Client image repository                                      | `percona/pmm-client`                                                                           |
 | `pmmClient.image.pullPolicy`         | PMM Client image pull policy                                     | `IfNotPresent`                                                                                 |
-| `pmmClient.image.tag`                | PMM Client image tag, defaults to the chart appVersion           | `3.10.0`                                                                                        |
+| `pmmClient.image.tag`                | PMM Client image tag                                             | `3.11.0`                                                                                        |
 | `pmmClient.forceRegistration`        | Register the Node even when one with the same name exists (WARNING: PMM Server may remove the existing Node and its configured Services) | `false`                                                                                        |
 | `pmmClient.storage.size`             | Size of the volume holding the Agent identity and metrics buffer | `2Gi`                                                                                          |
 | `pmmClient.storage.storageClassName` | Storage class of that volume, cluster default if empty           | `""`                                                                                           |
@@ -535,6 +537,7 @@ Consequences:
 | `secret.annotations`  | Defines the annotations of the k8s secret that holds passwords and other secrets                                                                                                   | `{}`         |
 | `secret.create`       | If true then secret will be generated by Helm chart. Otherwise it is expected to be created by user and all of its keys will be mounted as env vars.                                                                               | `false`       |
 | `secret.requireExisting` | Fail the render when `secret.create` is false and the Secret is not in the cluster. Set to `false` for offline renders (`helm template`, `helm lint`, policy scans in CI), where `lookup` cannot reach a cluster; the two PostgreSQL credential Secrets derived from it are then left out of the render. | `true`       |
+| `offlineRender.enabled` | Render without reading the cluster, so the output of `helm template` is complete, identical on every render and safe to apply: for Argo CD and other `helm template` consumers. Unlike `secret.requireExisting=false`, which only lets lint and scans through, this renders something you can apply. See "Deploying with Argo CD". | `false` |
 | `secret.pmm_password` | Initial PMM password - it changes only on the first deployment, ignored if PMM was already provisioned. Only used when secret.create is true; with a manually created secret the PMM_ADMIN_PASSWORD key is required instead. | `""`         |
 | `certs`               | Optional certificates, if not provided PMM would use generated self-signed certificates,                                                                                           | `{}`         |
 
@@ -583,8 +586,8 @@ also move the database or the metrics engine with no visible diff in this chart.
 | Name                        | Description                                                                                                   | Value                                                          |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
 | `victoriaMetrics.version`   | VictoriaMetrics version for VMCluster, VMAgent and VMAuth. Empty string inherits the operator's built-in default | `v1.151.0`                                                     |
-| `clickhouse.image.tag`      | ClickHouse server image tag. Stay on the `altinitystable` line, not `altinityantalya`                          | `25.8.28.10001.altinitystable-alpine`                          |
-| `clickhouse.keeper.image.tag` | ClickHouse Keeper image tag. Must track the ClickHouse server release above                                  | `25.8.28.1`                                                    |
+| `clickhouse.image.tag`      | ClickHouse server image tag. Stay on the `altinitystable` line, not `altinityantalya`. **Before upgrading from 25.x, take a backup: 25.x cannot read parts written by 26.3, so downgrading requires restoring a pre-upgrade backup; `helm rollback` alone is not sufficient.** | `26.3.60.10002.altinitystable-alpine` |
+| `clickhouse.keeper.image.tag` | ClickHouse Keeper image tag. Must track the ClickHouse server release above                                  | `26.3.62.3`                                                    |
 | `pg-db.postgresVersion`     | PostgreSQL major version                                                                                      | `18`                                                           |
 | `pg-db.image`               | PostgreSQL server image                                                                                       | `docker.io/percona/percona-distribution-postgresql:18.6.1-1`   |
 | `pg-db.crVersion`           | PerconaPGCluster CR version. Must track the installed `pg-operator` version                                   | `3.1.0`                                                        |
@@ -657,6 +660,7 @@ to change on OpenShift.
 | `jobs.securityContext`                  | Helper Job containers                                                                                               | `allowPrivilegeEscalation: false`, drop `ALL`, `readOnlyRootFilesystem: true`           |
 | `kubectl.image.repository`              | kubectl image used by the helper Jobs                                                                               | `alpine/kubectl`                                                                        |
 | `kubectl.image.tag`                     | Pinned tag of that image                                                                                            | `1.35.0`                                                                                |
+| `victoriaMetrics.vmagent.scrapeApiserver` | Scrape the Kubernetes apiserver; also creates a Role and RoleBinding in `default`, where its endpoints live. `false` where the release may not touch `default` (e.g. an Argo CD project) | `true` |
 | `victoriaMetrics.vmagent.rbac.create`  | Give vmagent its own ServiceAccount and the RBAC its scrape jobs need; with `false` the operator creates them and kubelet/cAdvisor scraping gets 403 | `true` |
 | `victoriaMetrics.vmagent.rbac.extraClusterRules` | Rules appended to vmagent's ClusterRole, for `scrapeConfigs` that discover outside the release namespace | `[]` |
 | `victoriaMetrics.vmagent.rbac.extraRules` | Rules appended to vmagent's Role in the release namespace | `[]` |
@@ -789,7 +793,9 @@ upgrade if it is missing, because without it PMM would silently keep its built-i
 For a release that was already installed without the key, adding it and upgrading is not enough:
 Grafana applies `GF_SECURITY_ADMIN_PASSWORD` only when it first creates the `admin` user, so the
 password has to be reset out of band (`change-admin-password` in the PMM container, or the Grafana
-API) before `<release>-pmm-token-init` stops getting 401.
+API) before `<release>-pmm-token-init` stops getting 401. PMM 3.11 and later reject a password that
+doesn't meet their password policy; to reset to one anyway, run
+`env GF_AUTH_BASIC_PASSWORD_POLICY=false change-admin-password <password>`.
 
 To get admin password execute:
 
@@ -934,7 +940,7 @@ What the chart creates, who reads it, and what happens to it on `helm upgrade` a
 | `gfuser-credentials`, `pmmuser-credentials` | chart (pre-install/upgrade hook) | the PostgreSQL passwords copied from `pmm-secret` | Percona PostgreSQL Operator, which sets the role passwords | re-copied from `pmm-secret` | kept |
 | `pg-encryption-key` | `pmm-secret-init-job` (pre-install hook) with kubectl | PMM's encryption key (a Tink keyset, which Helm cannot generate) | PMM Server, mounted read-only at `/etc/secrets/key` | untouched | kept on purpose, labelled `pmm.percona.com/lifecycle=kept-on-uninstall` when created by this chart version or later: what PMM encrypted in the database stays readable after a reinstall |
 | `<release>-pg-db-pmm-secret` | `pmm-token-init` Job with kubectl | PMM service-account token for the PostgreSQL pmm-client sidecar | Percona PostgreSQL Operator | validated, re-minted when it no longer authenticates | kept |
-| `<release>-clickhouse-datasource` | chart | read-only ClickHouse user for the Grafana data source | PMM Server env, ClickHouse `users.d` drop-in (SHA-256) | kept (looked up) | deleted, regenerated on reinstall |
+| `<fullname>-clickhouse-datasource` | chart | read-only ClickHouse user for the Grafana data source | PMM Server env, ClickHouse `users.d` drop-in (SHA-256) | kept (looked up) | deleted, regenerated on reinstall |
 | `<release>-vmauth-config` | chart | vmauth users file, copied from `pmm-secret` | vmauth | re-copied | deleted |
 | `haproxy-tls-secret` (`tls.pemSecretName`) | chart | HAProxy certificate and key | HAProxy | kept unless `tls.*` changed | deleted, regenerated on reinstall |
 | PostgreSQL, ClickHouse and VictoriaMetrics operator secrets | the operators | TLS material, internal users | the data stores | operator-managed | follow their CRs |
@@ -972,6 +978,105 @@ certs:
     dhparam.pem: <content>
 ```
 
+### Deploying with Argo CD
+
+Argo CD renders the chart with `helm template`, as do kustomize `helmCharts` and
+`helm template | kubectl apply`. There `lookup` returns nothing, so by default the chart cannot
+copy the PostgreSQL passwords out of `pmm-secret` (the render fails), and the passwords and
+HAProxy certificate it would otherwise generate come out different on every render, which Argo CD
+reports as drift and re-applies. Argo CD also maps Helm `pre-install` hooks to PreSync and runs
+them on every sync. Argo CD is the tested consumer; the same render works for the others.
+
+Set `offlineRender.enabled: true` to render without the cluster. Nothing is generated at render
+time, and no Secret and no Helm hook is rendered; every credential is referenced at runtime instead:
+
+| Credential | Default path | `offlineRender.enabled` |
+| ---------- | ------------ | ----------------------- |
+| PostgreSQL `pmmuser` / `gfuser` passwords | `PG_PASSWORD` / `GF_PASSWORD` copied into `<user>-credentials` | generated by the PostgreSQL operator into `<user>-credentials`; PMM and Grafana read them from there |
+| vmauth credential | config secret written at render time | `VMUser` with `passwordRef` to `PMM_HA_VM_PASSWORD` |
+| Grafana ClickHouse data source password | generated into `<release>-clickhouse-datasource` | `PMM_CLICKHOUSE_DATASOURCE_PASSWORD` key of `pmm-secret`, read by ClickHouse through `from_env` |
+| HAProxy certificate | self-signed, generated into `tls.pemSecretName` | created by you or cert-manager |
+| `pg-encryption-key` | `pre-install` hook Job | ordinary Job with a hashed name; PMM pods wait for the key |
+
+Before the first sync, in the release namespace:
+
+1. Create `pmm-secret` with `secret.create: false` (the default): the keys under "Creating PMM
+   Secret Manually" plus `PMM_CLICKHOUSE_DATASOURCE_PASSWORD`. `PG_PASSWORD` and `GF_PASSWORD`
+   are not used. Manage it with External Secrets, Sealed Secrets or SOPS rather than committing
+   it. ClickHouse, the `VMUser` and PMM Server take the usernames from values. vmagent alone
+   reads its username from the secret, so `PMM_HA_VM_USERNAME` must equal
+   `secret.victoriametrics_user` (default `victoriametrics_pmm`).
+2. Create the HAProxy certificate secret named `haproxy-tls-secret`. Either a `pmm.pem` key
+   holding the certificate followed by the key (`tls.secretFormat: pem`, the default), or a
+   `kubernetes.io/tls` secret such as cert-manager writes, with `tls.secretFormat: kubernetes.io/tls`:
+
+   ```sh
+   kubectl -n pmm create secret tls haproxy-tls-secret --cert=tls.crt --key=tls.key
+   ```
+
+   `tls.existingTLSSecret` fails the render: point `tls.pemSecretName` at that secret instead.
+   `tls.cn`, `tls.dnsNames`, `tls.validityDays` and `tls.forceRegenerate` are not used.
+
+Install `pmm-ha-dependencies` as its own application first and let it become healthy: the
+`pmm-ha` application creates `VMCluster`, `VMUser`, `ClickHouseInstallation` and
+`PerconaPGCluster` objects, whose CRDs that chart installs. In Argo CD, sync
+`pmm-ha-dependencies` with `ServerSideApply=true` (some of its CRDs are too large for a
+client-side apply), and give `pmm-ha` `SkipDryRunOnMissingResource=true` plus a sync retry, so a
+first sync that races the CRDs retries instead of failing.
+
+Use annotation tracking, the Argo CD 3.x default (`application.resourceTrackingMethod:
+annotation`). Label tracking rewrites `app.kubernetes.io/instance` to the Application name: the
+backup and restore scripts then no longer find the release's objects when the Application name
+differs from the release name, and `pg-encryption-key`, which carries that label but is not in the
+render, is marked for pruning. Pruning it makes everything PMM encrypted unreadable.
+
+Two objects carry Argo CD annotations with or without `offlineRender.enabled`; nothing else reads
+them:
+
+- The backup-scripts ConfigMap is larger than a client-side apply allows (its
+  `last-applied-configuration` annotation is capped at 256 KiB), so it is marked
+  `argocd.argoproj.io/sync-options: ServerSideApply=true`. If you apply `helm template` output
+  yourself, use `kubectl apply --server-side`.
+- The central backup PVC, which in `mode: shared` holds the backups themselves, is marked
+  `Prune=false,Delete=false`: the Argo CD counterpart of the `helm.sh/resource-policy: keep` it
+  already carries, which Argo CD ignores. Turning `centralBackupStorage.enabled` off, or deleting the
+  Application, leaves it in place.
+
+`pmm-backup.sh restore` scales the PMM StatefulSet and the VMCluster to 0 while it runs. Argo CD
+self-heal would scale them straight back up, and the restore would time out and abort. The script
+writes the scale-down as field manager `pmm-backup`, so the application can ignore those replica
+counts only while a restore holds them (names shown for release `pmm-ha`).
+`RespectIgnoreDifferences=true` makes a sync during the restore leave them alone too; without it
+`ignoreDifferences` only changes the diff, and any sync applies the full manifest:
+
+```yaml
+spec:
+  syncPolicy:
+    syncOptions:
+      - RespectIgnoreDifferences=true
+  ignoreDifferences:
+    - group: apps
+      kind: StatefulSet
+      name: pmm-ha
+      managedFieldsManagers: [pmm-backup]
+    - group: operator.victoriametrics.com
+      kind: VMCluster
+      name: pmm-ha-vmcluster
+      managedFieldsManagers: [pmm-backup]
+```
+
+The restore's scale-up takes the fields back, so self-heal covers them again afterwards. Without
+this, turn self-heal off for the duration of a restore.
+
+The checks that need the cluster are skipped with `offlineRender.enabled`: a missing `pmm-secret`
+key, a VictoriaMetrics credential that `PMM_VM_URL` cannot carry, a namespace enforcing the
+"restricted" Pod Security Standard, and a change to the central backup PVC's access mode, which
+Kubernetes then refuses at sync time. A missing key shows up as a pod in
+`CreateContainerConfigError` naming it.
+
+Switching an existing Helm release to `offlineRender.enabled` is not supported: it changes where the
+PostgreSQL and data source passwords come from.
+
 ### PMM HA Configuration
 
 The PMM HA deployment includes several HA-specific environment variables:
@@ -1007,7 +1112,7 @@ helm upgrade pmm-ha -f values.yaml --namespace pmm percona/pmm-ha
 
 This will check updates in the repo and upgrade deployment if the updates are available. The rolling update strategy ensures zero-downtime upgrades.
 
-Helm installs CRDs only once and never upgrades them. If the operators came from an older `pmm-ha-dependencies` (for example 1.1.0, whose PerconaPGCluster CRD caps `postgresVersion` at 17), apply the current CRDs before upgrading, or the install fails with `spec.postgresVersion in body should be less than or equal to 17`:
+Helm installs CRDs only once and never upgrades them. If the operators came from an older `pmm-ha-dependencies` (for example 1.0.0, whose PerconaPGCluster CRD caps `postgresVersion` at 17), apply the current CRDs before upgrading, or the install fails with `spec.postgresVersion in body should be less than or equal to 17`:
 
 ```sh
 # use the pg-operator version your pmm-ha-dependencies release pins (3.1.0 in 1.2.0)
@@ -1208,7 +1313,7 @@ cannot write. On CSI volumes the kubelet re-owns the data on mount through `fsGr
 (`fsGroupChangePolicy: Always`); on hostPath or `local` volumes nothing does, and the ownership
 has to be fixed by hand.
 
-**Upgrading from 1.8.x or older.** The VictoriaMetrics pods change from root to uid 65534
+**Upgrading from 1.6.x or older.** The VictoriaMetrics pods change from root to uid 65534
 (`victoriaMetrics.useStrictSecurity`), and `vmstorage` keeps data on a volume that root wrote.
 On CSI storage that supports `fsGroup` (most cloud and Ceph drivers) the kubelet re-owns that
 data on the first mount and the upgrade needs nothing from you. On hostPath and `local` volumes,
@@ -1234,7 +1339,7 @@ samples were lost. PMM Server, PMM Client, HAProxy, PostgreSQL and the operators
 ClickHouse and Keeper move to uid 101, but their entrypoint had already chowned the data to
 101 while running as root, so they restart cleanly.
 
-Custom scrape jobs also need a look when upgrading from 1.8.x: vmagent no longer runs under a
+Custom scrape jobs also need a look when upgrading from 1.6.x: vmagent no longer runs under a
 cluster-wide ClusterRole, so a job in `victoriaMetrics.vmagent.scrapeConfigs` that discovers
 outside the release namespace needs `victoriaMetrics.vmagent.rbac.extraClusterRules` (see
 Privileges above).
@@ -1249,7 +1354,8 @@ in the cluster and refuses to render without it. `helm template`, `helm lint` an
 scanners have no cluster to ask, so pass `--set secret.requireExisting=false` there. Never
 apply a render made that way: it leaves out the `gfuser-credentials` and `pmmuser-credentials`
 Secrets. Argo CD and `helm template | kubectl apply` always render without a cluster, so
-turning this off to get past the failure there deploys PMM without them.
+turning this off to get past the failure there deploys PMM without them. Use `offlineRender.enabled`
+for those instead (see "Deploying with Argo CD").
 
 ### Kubernetes cluster metrics
 
