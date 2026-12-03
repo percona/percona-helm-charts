@@ -147,6 +147,10 @@ spec:
     size: {{ $pxc.size }}
     image: {{ $pxc.image.repository }}:{{ $pxc.image.tag }}
     autoRecovery: {{ $pxc.autoRecovery }}
+    {{- if $pxc.autoConfig }}
+    autoConfig:
+{{ $pxc.autoConfig | toYaml | indent 6 }}
+    {{- end }}
     {{- if $pxc.schedulerName }}
     schedulerName: {{ $pxc.schedulerName }}
     {{- end }}
