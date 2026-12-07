@@ -252,6 +252,10 @@ replsets:
     #   periodSeconds: 3
     #   successThreshold: 1
     #   timeoutSeconds: 2
+    # startupProbe:
+    #   failureThreshold: 8640
+    #   periodSeconds: 10
+    #   timeoutSeconds: 10
     # runtimeClassName: image-rc
     # hookScript:
     #   configMapRef:
@@ -356,6 +360,20 @@ replsets:
         resources:
           requests:
             storage: 3Gi
+    # journalStorage:
+    #   persistentVolumeClaim:
+    #     storageClassName: standard
+    #     accessModes: [ "ReadWriteOnce" ]
+    #     resources:
+    #       requests:
+    #         storage: 2Gi
+    # logStorage:
+    #   persistentVolumeClaim:
+    #     storageClassName: standard
+    #     accessModes: [ "ReadWriteOnce" ]
+    #     resources:
+    #       requests:
+    #         storage: 2Gi
     # hostAliases:
     # - ip: "10.10.0.2"
     #   hostnames:
@@ -393,6 +411,12 @@ replsets:
 #          memory: 8Gi
 #      podSecurityContext: {}
 #      containerSecurityContext: {}
+#      livenessProbe: {}
+#      readinessProbe: {}
+#      startupProbe:
+#        failureThreshold: 8640
+#        periodSeconds: 10
+#        timeoutSeconds: 10
 #      env:
 #      - name: MY_ENV_VAR
 #        value: "my-value"
@@ -468,6 +492,20 @@ replsets:
           resources:
             requests:
               storage: 3Gi
+#      journalStorage:
+#        persistentVolumeClaim:
+#          storageClassName: standard
+#          accessModes: [ "ReadWriteOnce" ]
+#          resources:
+#            requests:
+#              storage: 2Gi
+#      logStorage:
+#        persistentVolumeClaim:
+#          storageClassName: standard
+#          accessModes: [ "ReadWriteOnce" ]
+#          resources:
+#            requests:
+#              storage: 2Gi
 #      sidecars:
 #      - image: busybox
 #        command: ["/bin/sh"]
@@ -491,6 +529,12 @@ replsets:
       #     memory: 8Gi
       # podSecurityContext: {}
       # containerSecurityContext: {}
+      # livenessProbe: {}
+      # readinessProbe: {}
+      # startupProbe:
+      #   failureThreshold: 8640
+      #   periodSeconds: 10
+      #   timeoutSeconds: 10
       # env:
       # - name: MY_ENV_VAR
       #   value: "my-value"
@@ -558,6 +602,20 @@ replsets:
           resources:
             requests:
               storage: 3Gi
+      # journalStorage:
+      #   persistentVolumeClaim:
+      #     storageClassName: standard
+      #     accessModes: [ "ReadWriteOnce" ]
+      #     resources:
+      #       requests:
+      #         storage: 2Gi
+      # logStorage:
+      #   persistentVolumeClaim:
+      #     storageClassName: standard
+      #     accessModes: [ "ReadWriteOnce" ]
+      #     resources:
+      #       requests:
+      #         storage: 2Gi
       # sidecars:
       # - image: busybox
       #   command: ["/bin/sh"]
@@ -689,6 +747,10 @@ sharding:
     # nodeSelector: {}
     # livenessProbe: {}
     # readinessProbe: {}
+    # startupProbe:
+    #   failureThreshold: 8640
+    #   periodSeconds: 10
+    #   timeoutSeconds: 10
     # runtimeClassName: image-rc
     # hookScript:
     #   configMapRef:
@@ -743,6 +805,20 @@ sharding:
         resources:
           requests:
             storage: 3Gi
+    # journalStorage:
+    #   persistentVolumeClaim:
+    #     storageClassName: standard
+    #     accessModes: [ "ReadWriteOnce" ]
+    #     resources:
+    #       requests:
+    #         storage: 2Gi
+    # logStorage:
+    #   persistentVolumeClaim:
+    #     storageClassName: standard
+    #     accessModes: [ "ReadWriteOnce" ]
+    #     resources:
+    #       requests:
+    #         storage: 2Gi
     # hostAliases:
     # - ip: "10.10.0.2"
     #   hostnames:
