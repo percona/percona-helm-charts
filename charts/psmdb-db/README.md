@@ -97,6 +97,7 @@ The chart can be customized using the following configurable parameters:
 | `vault.syncUsers.mountPath`    | Vault mount path (https://developer.hashicorp.com/vault/docs/secrets/kv)                           | `""` |
 | `vault.syncUsers.keyPath`      | Vault key path for password                                                                        | `""` |
 | `vault.syncUsers.tokenSecret`  | Secret containing `token` key for authentication (if not used, operator will use Kubernetes auth)  | `""` |
+| `vault.syncUsers.serviceAccountName` | Service account in the cluster namespace used for Vault Kubernetes auth. Required when `tokenSecret` is empty. The Vault role must be bound to it and have `audience=vault` | `""` |
 | |
 | `secrets.users`         | The name of the Secrets object for the MongoDB users required to run the operator          | `""` |
 | `secrets.encryptionKey` | Set secret for data at rest encryption key                                                 | `""` |
