@@ -295,6 +295,10 @@ spec:
     readinessProbe:
 {{ $replset.readinessProbe | toYaml | indent 6 }}
     {{- end }}
+    {{- if $replset.startupProbe }}
+    startupProbe:
+{{ $replset.startupProbe | toYaml | indent 6 }}
+    {{- end }}
     {{- if $replset.storage }}
     storage:
 {{ $replset.storage | toYaml | indent 6 }}
@@ -458,6 +462,18 @@ spec:
       containerSecurityContext:
 {{ $replset.hidden.containerSecurityContext | toYaml | indent 8 }}
       {{- end }}
+      {{- if $replset.hidden.livenessProbe }}
+      livenessProbe:
+{{ $replset.hidden.livenessProbe | toYaml | indent 8 }}
+      {{- end }}
+      {{- if $replset.hidden.readinessProbe }}
+      readinessProbe:
+{{ $replset.hidden.readinessProbe | toYaml | indent 8 }}
+      {{- end }}
+      {{- if $replset.hidden.startupProbe }}
+      startupProbe:
+{{ $replset.hidden.startupProbe | toYaml | indent 8 }}
+      {{- end }}
       {{- if $replset.hidden.env }}
       env:
 {{ $replset.hidden.env | toYaml | indent 8 }}
@@ -569,6 +585,18 @@ spec:
       {{- if $replset.nonvoting.containerSecurityContext }}
       containerSecurityContext:
 {{ $replset.nonvoting.containerSecurityContext | toYaml | indent 8 }}
+      {{- end }}
+      {{- if $replset.nonvoting.livenessProbe }}
+      livenessProbe:
+{{ $replset.nonvoting.livenessProbe | toYaml | indent 8 }}
+      {{- end }}
+      {{- if $replset.nonvoting.readinessProbe }}
+      readinessProbe:
+{{ $replset.nonvoting.readinessProbe | toYaml | indent 8 }}
+      {{- end }}
+      {{- if $replset.nonvoting.startupProbe }}
+      startupProbe:
+{{ $replset.nonvoting.startupProbe | toYaml | indent 8 }}
       {{- end }}
       {{- if $replset.nonvoting.env }}
       env:
@@ -759,6 +787,10 @@ spec:
       {{- if .Values.sharding.configrs.readinessProbe }}
       readinessProbe:
 {{ .Values.sharding.configrs.readinessProbe | toYaml | indent 8 }}
+      {{- end }}
+      {{- if .Values.sharding.configrs.startupProbe }}
+      startupProbe:
+{{ .Values.sharding.configrs.startupProbe | toYaml | indent 8 }}
       {{- end }}
       {{- if .Values.sharding.configrs.storage }}
       storage:

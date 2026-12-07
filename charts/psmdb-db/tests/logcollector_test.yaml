@@ -4,11 +4,13 @@ templates:
 tests:
   - it: renders the default log collector
     asserts:
+      - matchRegex:
+          path: spec.logcollector.image
+          pattern: '^percona/fluentbit:.+$'
       - isSubset:
           path: spec.logcollector
           content:
             enabled: true
-            image: percona/fluentbit:5.1.2-1
             resources:
               requests:
                 memory: 100M

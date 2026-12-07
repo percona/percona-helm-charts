@@ -252,6 +252,10 @@ replsets:
     #   periodSeconds: 3
     #   successThreshold: 1
     #   timeoutSeconds: 2
+    # startupProbe:
+    #   failureThreshold: 8640
+    #   periodSeconds: 10
+    #   timeoutSeconds: 10
     # runtimeClassName: image-rc
     # hookScript:
     #   configMapRef:
@@ -407,6 +411,12 @@ replsets:
 #          memory: 8Gi
 #      podSecurityContext: {}
 #      containerSecurityContext: {}
+#      livenessProbe: {}
+#      readinessProbe: {}
+#      startupProbe:
+#        failureThreshold: 8640
+#        periodSeconds: 10
+#        timeoutSeconds: 10
 #      env:
 #      - name: MY_ENV_VAR
 #        value: "my-value"
@@ -519,6 +529,12 @@ replsets:
       #     memory: 8Gi
       # podSecurityContext: {}
       # containerSecurityContext: {}
+      # livenessProbe: {}
+      # readinessProbe: {}
+      # startupProbe:
+      #   failureThreshold: 8640
+      #   periodSeconds: 10
+      #   timeoutSeconds: 10
       # env:
       # - name: MY_ENV_VAR
       #   value: "my-value"
@@ -731,6 +747,10 @@ sharding:
     # nodeSelector: {}
     # livenessProbe: {}
     # readinessProbe: {}
+    # startupProbe:
+    #   failureThreshold: 8640
+    #   periodSeconds: 10
+    #   timeoutSeconds: 10
     # runtimeClassName: image-rc
     # hookScript:
     #   configMapRef:
