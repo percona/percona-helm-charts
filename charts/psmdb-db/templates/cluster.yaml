@@ -48,6 +48,9 @@ spec:
       {{- if .Values.vault.syncUsers.tokenSecret }}
       tokenSecret: {{ .Values.vault.syncUsers.tokenSecret }}
       {{- end }}
+      {{- if .Values.vault.syncUsers.serviceAccountName }}
+      serviceAccountName: {{ .Values.vault.syncUsers.serviceAccountName }}
+      {{- end }}
     {{- end }}
   {{- end }}
   enableVolumeExpansion: {{ .Values.enableVolumeExpansion }}
