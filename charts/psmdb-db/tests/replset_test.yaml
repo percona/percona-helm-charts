@@ -204,3 +204,94 @@ tests:
           content:
             enabled: true
             size: 1
+
+  - it: omits the replset startup probe by default
+    asserts:
+      - notExists:
+          path: spec.replsets[0].startupProbe
+
+  - it: renders a custom replset startup probe
+    set:
+      replsets.rs0.startupProbe:
+        failureThreshold: 8640
+        periodSeconds: 10
+        timeoutSeconds: 10
+    asserts:
+      - equal:
+          path: spec.replsets[0].startupProbe
+          value:
+            failureThreshold: 8640
+            periodSeconds: 10
+            timeoutSeconds: 10
+
+  - it: omits hidden and nonvoting probes by default
+    set:
+      replsets.rs0.hidden.enabled: true
+      replsets.rs0.nonvoting.enabled: true
+    asserts:
+      - notExists:
+          path: spec.replsets[0].hidden.startupProbe
+      - notExists:
+          path: spec.replsets[0].nonvoting.startupProbe
+      - notExists:
+          path: spec.replsets[0].hidden.livenessProbe
+      - notExists:
+          path: spec.replsets[0].hidden.readinessProbe
+      - notExists:
+          path: spec.replsets[0].nonvoting.livenessProbe
+      - notExists:
+          path: spec.replsets[0].nonvoting.readinessProbe
+
+  - it: renders custom hidden and nonvoting startup probes
+    set:
+      replsets.rs0.hidden.enabled: true
+      replsets.rs0.hidden.startupProbe:
+        failureThreshold: 100
+        periodSeconds: 5
+      replsets.rs0.nonvoting.enabled: true
+      replsets.rs0.nonvoting.startupProbe:
+        failureThreshold: 200
+        timeoutSeconds: 15
+    asserts:
+      - equal:
+          path: spec.replsets[0].hidden.startupProbe
+          value:
+            failureThreshold: 100
+            periodSeconds: 5
+      - equal:
+          path: spec.replsets[0].nonvoting.startupProbe
+          value:
+            failureThreshold: 200
+            timeoutSeconds: 15
+
+  - it: renders custom hidden and nonvoting liveness and readiness probes
+    set:
+      replsets.rs0.hidden.enabled: true
+      replsets.rs0.hidden.livenessProbe:
+        failureThreshold: 5
+        startupDelaySeconds: 3600
+      replsets.rs0.hidden.readinessProbe:
+        periodSeconds: 7
+      replsets.rs0.nonvoting.enabled: true
+      replsets.rs0.nonvoting.livenessProbe:
+        timeoutSeconds: 20
+      replsets.rs0.nonvoting.readinessProbe:
+        failureThreshold: 9
+    asserts:
+      - equal:
+          path: spec.replsets[0].hidden.livenessProbe
+          value:
+            failureThreshold: 5
+            startupDelaySeconds: 3600
+      - equal:
+          path: spec.replsets[0].hidden.readinessProbe
+          value:
+            periodSeconds: 7
+      - equal:
+          path: spec.replsets[0].nonvoting.livenessProbe
+          value:
+            timeoutSeconds: 20
+      - equal:
+          path: spec.replsets[0].nonvoting.readinessProbe
+          value:
+            failureThreshold: 9
