@@ -17,8 +17,8 @@ spec:
 {{ toYaml . | indent 4 }}
   {{- end }}
   mode: {{ .Values.clusterSync.mode }}
-  {{- with .Values.clusterSync.size }}
-  size: {{ . }}
+  {{- if not (kindIs "invalid" .Values.clusterSync.size) }}
+  size: {{ .Values.clusterSync.size }}
   {{- end }}
   {{- with .Values.clusterSync.podDisruptionBudget }}
   podDisruptionBudget:
