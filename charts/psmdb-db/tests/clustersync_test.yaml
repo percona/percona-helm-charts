@@ -150,3 +150,49 @@ tests:
               initialDelaySeconds: 10
             readinessProbe:
               periodSeconds: 5
+
+  - it: renders default size and omits podDisruptionBudget
+    set:
+      clusterSync.enabled: true
+      clusterSync.source.uri: mongodb://source.example:27017
+    asserts:
+      - equal:
+          path: spec.size
+          value: 1
+      - notExists:
+          path: spec.podDisruptionBudget
+
+  - it: renders custom size and podDisruptionBudget
+    set:
+      clusterSync.enabled: true
+      clusterSync.source.uri: mongodb://source.example:27017
+      clusterSync.size: 3
+      clusterSync.podDisruptionBudget:
+        maxUnavailable: 1
+    asserts:
+      - equal:
+          path: spec.size
+          value: 3
+      - equal:
+          path: spec.podDisruptionBudget
+          value:
+            maxUnavailable: 1
+
+  - it: passes size 0 through for CRD validation
+    set:
+      clusterSync.enabled: true
+      clusterSync.source.uri: mongodb://source.example:27017
+      clusterSync.size: 0
+    asserts:
+      - equal:
+          path: spec.size
+          value: 0
+
+  - it: omits size when unset
+    set:
+      clusterSync.enabled: true
+      clusterSync.source.uri: mongodb://source.example:27017
+      clusterSync.size: null
+    asserts:
+      - notExists:
+          path: spec.size
