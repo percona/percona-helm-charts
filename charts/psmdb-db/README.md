@@ -440,7 +440,7 @@ The chart can be customized using the following configurable parameters:
 | `logcollector.readinessProbe`                      | Readiness probe for the logs (fluent-bit) container                           | `{}`                             |
 | `logcollector.logrotate.configuration`             | Custom logrotate configuration                                                | `""`                             |
 | `logcollector.logrotate.extraConfig.name`          | Name of a ConfigMap with extra logrotate configuration                        | `""`                             |
-| `logcollector.logrotate.schedule`                  | Cron schedule for logrotate                                                   | `"0 0 * * *"`                    |
+| `logcollector.logrotate.schedule`                  | Cron schedule for logrotate                                                   | `"0 * * * *"`                    |
 | `logcollector.logrotate.livenessProbe`             | Liveness probe for the logrotate container                                    | `{}`                             |
 | `logcollector.logrotate.readinessProbe`            | Readiness probe for the logrotate container                                   | `{}`                             |
 | |
@@ -491,6 +491,8 @@ The chart can be customized using the following configurable parameters:
 | `clusterSync.podSecurityContext`                   | Pod security context for the PCSM Pod                                                                   | `{}`                                        |
 | `clusterSync.livenessProbe`                        | Liveness probe override                                                                                 | `{}`                                        |
 | `clusterSync.readinessProbe`                       | Readiness probe override                                                                                | `{}`                                        |
+
+See the [log rotation documentation](https://docs.percona.com/percona-operator-for-mongodb/logrotate.html) for details on `logcollector.logrotate` settings.
 
 Specify parameters using `--set key=value[,key=value]` argument to `helm install`
 Notice that you can use multiple replica sets only with sharding enabled.
