@@ -57,10 +57,11 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 
 {{/* Render the selected PodDisruptionBudget bound for a cluster component. */}}
 {{- define "psmdb-database.podDisruptionBudget" -}}
+{{- if and (hasKey . "minAvailable") (not (kindIs "invalid" .minAvailable)) }}
 podDisruptionBudget:
-{{- if hasKey . "maxUnavailable" }}
-  maxUnavailable: {{ .maxUnavailable }}
-{{- else }}
   minAvailable: {{ .minAvailable }}
+{{- else if and (hasKey . "maxUnavailable") (not (kindIs "invalid" .maxUnavailable)) }}
+podDisruptionBudget:
+  maxUnavailable: {{ .maxUnavailable }}
 {{- end }}
 {{- end -}}
