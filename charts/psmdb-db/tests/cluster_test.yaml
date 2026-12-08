@@ -81,6 +81,7 @@ tests:
       secrets.users: external-users
       secrets.ssl: external-ssl
       secrets.sslInternal: external-ssl-internal
+      secrets.sslPBM: external-ssl-pbm
       secrets.encryptionKey: external-encryption-key
       secrets.keyFile: mongo-keyfile
       secrets.vault: mongo-vault
@@ -93,6 +94,7 @@ tests:
             users: external-users
             ssl: external-ssl
             sslInternal: external-ssl-internal
+            sslPBM: external-ssl-pbm
             encryptionKey: external-encryption-key
             keyFile: mongo-keyfile
             vault: mongo-vault
