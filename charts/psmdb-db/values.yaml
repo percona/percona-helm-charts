@@ -124,6 +124,8 @@ secrets: {}
 #     mountPath: secrets
 #     keyPath: psmdb/operator/namespace/my-cluster-name/users
 #     tokenSecret: my-vault-sync-token-secret
+#     # used when tokenSecret is empty; the Vault role must be bound to this SA and have audience=vault
+#     serviceAccountName: my-vault-sync-sa
 pmm:
   enabled: false
   image:
@@ -252,6 +254,10 @@ replsets:
     #   periodSeconds: 3
     #   successThreshold: 1
     #   timeoutSeconds: 2
+    # startupProbe:
+    #   failureThreshold: 8640
+    #   periodSeconds: 10
+    #   timeoutSeconds: 10
     # runtimeClassName: image-rc
     # hookScript:
     #   configMapRef:
@@ -356,6 +362,20 @@ replsets:
         resources:
           requests:
             storage: 3Gi
+    # journalStorage:
+    #   persistentVolumeClaim:
+    #     storageClassName: standard
+    #     accessModes: [ "ReadWriteOnce" ]
+    #     resources:
+    #       requests:
+    #         storage: 2Gi
+    # logStorage:
+    #   persistentVolumeClaim:
+    #     storageClassName: standard
+    #     accessModes: [ "ReadWriteOnce" ]
+    #     resources:
+    #       requests:
+    #         storage: 2Gi
     # hostAliases:
     # - ip: "10.10.0.2"
     #   hostnames:
@@ -393,6 +413,12 @@ replsets:
 #          memory: 8Gi
 #      podSecurityContext: {}
 #      containerSecurityContext: {}
+#      livenessProbe: {}
+#      readinessProbe: {}
+#      startupProbe:
+#        failureThreshold: 8640
+#        periodSeconds: 10
+#        timeoutSeconds: 10
 #      env:
 #      - name: MY_ENV_VAR
 #        value: "my-value"
@@ -468,6 +494,20 @@ replsets:
           resources:
             requests:
               storage: 3Gi
+#      journalStorage:
+#        persistentVolumeClaim:
+#          storageClassName: standard
+#          accessModes: [ "ReadWriteOnce" ]
+#          resources:
+#            requests:
+#              storage: 2Gi
+#      logStorage:
+#        persistentVolumeClaim:
+#          storageClassName: standard
+#          accessModes: [ "ReadWriteOnce" ]
+#          resources:
+#            requests:
+#              storage: 2Gi
 #      sidecars:
 #      - image: busybox
 #        command: ["/bin/sh"]
@@ -491,6 +531,12 @@ replsets:
       #     memory: 8Gi
       # podSecurityContext: {}
       # containerSecurityContext: {}
+      # livenessProbe: {}
+      # readinessProbe: {}
+      # startupProbe:
+      #   failureThreshold: 8640
+      #   periodSeconds: 10
+      #   timeoutSeconds: 10
       # env:
       # - name: MY_ENV_VAR
       #   value: "my-value"
@@ -558,6 +604,20 @@ replsets:
           resources:
             requests:
               storage: 3Gi
+      # journalStorage:
+      #   persistentVolumeClaim:
+      #     storageClassName: standard
+      #     accessModes: [ "ReadWriteOnce" ]
+      #     resources:
+      #       requests:
+      #         storage: 2Gi
+      # logStorage:
+      #   persistentVolumeClaim:
+      #     storageClassName: standard
+      #     accessModes: [ "ReadWriteOnce" ]
+      #     resources:
+      #       requests:
+      #         storage: 2Gi
       # sidecars:
       # - image: busybox
       #   command: ["/bin/sh"]
@@ -689,6 +749,10 @@ sharding:
     # nodeSelector: {}
     # livenessProbe: {}
     # readinessProbe: {}
+    # startupProbe:
+    #   failureThreshold: 8640
+    #   periodSeconds: 10
+    #   timeoutSeconds: 10
     # runtimeClassName: image-rc
     # hookScript:
     #   configMapRef:
@@ -743,6 +807,20 @@ sharding:
         resources:
           requests:
             storage: 3Gi
+    # journalStorage:
+    #   persistentVolumeClaim:
+    #     storageClassName: standard
+    #     accessModes: [ "ReadWriteOnce" ]
+    #     resources:
+    #       requests:
+    #         storage: 2Gi
+    # logStorage:
+    #   persistentVolumeClaim:
+    #     storageClassName: standard
+    #     accessModes: [ "ReadWriteOnce" ]
+    #     resources:
+    #       requests:
+    #         storage: 2Gi
     # hostAliases:
     # - ip: "10.10.0.2"
     #   hostnames:
@@ -1327,7 +1405,7 @@ clusterSync:
   # name: ""
   # Defaults to the PerconaServerMongoDB created by this chart (<release-fullname>)
   # clusterName: ""
-  image: percona/percona-clustersync-mongodb:0.9.0
+  image: percona/percona-clustersync-mongodb:1.0.0
   # imagePullPolicy: IfNotPresent
   # imagePullSecrets:
   #   - name: my-pull-secret
@@ -1337,6 +1415,17 @@ clusterSync:
   #   paused    - pause an active replication
   #   finalized - stop replication and tear down owned resources
   mode: running
+
+  # Number of PCSM instances. Above 1 they form an active/standby group: one
+  # instance replicates while the others wait on a lease in the target cluster
+  # and take over within seconds if it dies.
+  size: 1
+
+  # Only applied when size > 1. Defaults to maxUnavailable: 1 on the operator
+  # side so a drain cannot evict the whole group at once.
+  podDisruptionBudget: {}
+  #   maxUnavailable: 1
+  #   minAvailable: 1
 
   source:
     # Source MongoDB connection string WITHOUT credentials (mongos or mongod).

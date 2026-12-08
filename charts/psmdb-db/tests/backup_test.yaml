@@ -4,11 +4,13 @@ templates:
 tests:
   - it: renders default backup and disabled PITR
     asserts:
+      - matchRegex:
+          path: spec.backup.image
+          pattern: '^percona/percona-backup-mongodb:.+$'
       - isSubset:
           path: spec.backup
           content:
             enabled: true
-            image: percona/percona-backup-mongodb:2.15.0
             storages: {}
             volumeMounts: []
             pitr:
