@@ -84,7 +84,7 @@ upgradeOptions:
 
 image:
   repository: percona/percona-server-mongodb
-  tag: 8.3.13-4
+  tag: 8.3.17-5
 
 imagePullPolicy: Always
 # imagePullSecrets: []
@@ -131,7 +131,7 @@ pmm:
   enabled: false
   image:
     repository: percona/pmm-client
-    tag: 3.9.1
+    tag: 3.11.0
   serverHost: monitoring-service
 #  customClusterName: ""
 #  mongodParams: ""
@@ -994,7 +994,7 @@ backup:
   enabled: true
   image:
     repository: percona/percona-backup-mongodb
-    tag: 2.15.0
+    tag: 2.17.0
   # startingDeadlineSeconds: 300
   # annotations:
   #   iam.amazonaws.com/role: role-arn
@@ -1214,7 +1214,7 @@ logcollector:
   enabled: true
   image:
     repository: percona/fluentbit
-    tag: 5.1.2-1
+    tag: 5.2.1-1
   #  configuration: |
   #    [SERVICE]
   #        Flush        1
@@ -1357,8 +1357,8 @@ logcollector:
 # search:
 #   enabled: true
 #   image:
-#     repository: perconalab/percona-search-mongodb
-#     tag: 1.70.1-1
+#     repository: percona/percona-search-mongodb
+#     tag: 1.79.1-4
 #   # imagePullPolicy: Always
 #   size: 1
 #   # configuration is raw mongot YAML merged on top of the operator-generated mongot.conf
@@ -1406,7 +1406,7 @@ clusterSync:
   # name: ""
   # Defaults to the PerconaServerMongoDB created by this chart (<release-fullname>)
   # clusterName: ""
-  image: percona/percona-clustersync-mongodb:1.0.0
+  image: percona/percona-clustersync-mongodb:1.1.0
   # imagePullPolicy: IfNotPresent
   # imagePullSecrets:
   #   - name: my-pull-secret

@@ -74,7 +74,7 @@ The chart can be customized using the following configurable parameters:
 | `finalizers:percona.com/delete-psmdb-pods-in-order`      | Set this if you want to delete PSMDB pods in order (primary last)                                                                                                                             | `[]`                                  |
 | `finalizers:percona.com/delete-pitr-chunks`              | Set this if you want to delete all pitr chunks on cluster deletion                                                                                                                            | `[]`                                  |
 | `image.repository`                                       | PSMDB Container image repository                                                                                                                                                              | `percona/percona-server-mongodb`      |
-| `image.tag`                                              | PSMDB Container image tag                                                                                                                                                                     | `8.3.13-4`                            |
+| `image.tag`                                              | PSMDB Container image tag                                                                                                                                                                     | `8.3.17-5`                            |
 | `imagePullPolicy`                                        | The policy used to update images                                                                                                                                                              | `Always`                              |
 | `imagePullSecrets`                                       | PSMDB Container pull secret                                                                                                                                                                   | `[]`                                  |
 | `initImage.repository`                                   | Repository for custom init image                                                                                                                                                              | `""`                                  |
@@ -111,7 +111,7 @@ The chart can be customized using the following configurable parameters:
 | |
 | `pmm.enabled`                  | Enable integration with [Percona Monitoring and Management software](https://www.percona.com/blog/2020/07/23/using-percona-kubernetes-operators-with-percona-monitoring-and-management/) | `false`              |
 | `pmm.image.repository`         | PMM Container image repository                                                                                                                                                           | `percona/pmm-client` |
-| `pmm.image.tag`                | PMM Container image tag                                                                                                                                                                  | `3.9.1`              |
+| `pmm.image.tag`                | PMM Container image tag                                                                                                                                                                  | `3.11.0`             |
 | `pmm.serverHost`               | PMM server related K8S service hostname                                                                                                                                                  | `monitoring-service` |
 | `pmm.containerSecurityContext` | Set the security context for PMM container                                                                                                                                               | `{}`                 |
 | `pmm.resources`                | Set resources for PMM container                                                                                                                                                          | `{}`                 |
@@ -403,7 +403,7 @@ The chart can be customized using the following configurable parameters:
 | `backup.envFrom`                                   | Custom environment variable sources (ConfigMaps/Secrets) for Backup Pods                                                          | `[]`                             |
 | `backup.restartOnFailure`                          | Backup Pods restart policy                                                                                                        | `true`                           |
 | `backup.image.repository`                          | PBM Container image repository                                                                                                    | `percona/percona-backup-mongodb` |
-| `backup.image.tag`                                 | PBM Container image tag                                                                                                           | `2.15.0`                         |
+| `backup.image.tag`                                 | PBM Container image tag                                                                                                           | `2.17.0`                         |
 | `backup.livenessProbe`                             | Override the default liveness probe of the backup-agent container. When not set, the backup-agent container has no liveness probe | `{}`                             |
 | `backup.readinessProbe`                            | Set a readiness probe for the backup-agent container. When not set, the container has no readiness probe                          | `{}`                             |
 | `backup.storages`                                  | Local/remote backup storages settings                                         | `{}`                             |
@@ -430,7 +430,7 @@ The chart can be customized using the following configurable parameters:
 | `systemUsers`                                      | PSMDB operator system users                                                   | `{}`                             |
 | `logcollector.enabled`                             | Enable or disable the log collector sidecar container                         | `true`                           |
 | `logcollector.image.repository`                    | Container image repository for the log collector (Fluent Bit)                 | `percona/fluentbit`              |
-| `logcollector.image.tag`                           | Image tag for the log collector                                               | `5.1.2-1`                        |
+| `logcollector.image.tag`                           | Image tag for the log collector                                               | `5.2.1-1`                        |
 | `logcollector.env`                                 | Custom environment variables for Log Collector Pods                           | `[]`                             |
 | `logcollector.envFrom`                             | Custom environment variable sources (ConfigMaps/Secrets) for Log Collector    | `[]`                             |
 | `logcollector.resources`                           | Resource requests and limits                                                  | `{}`                             |
@@ -445,8 +445,8 @@ The chart can be customized using the following configurable parameters:
 | `logcollector.logrotate.readinessProbe`            | Readiness probe for the logrotate container                                   | `{}`                             |
 | |
 | `search.enabled`                                   | Enable MongoDB Vector Search (deploys a mongot StatefulSet per replset/shard) | `false`                                    |
-| `search.image.repository`                          | mongot (search) container image repository                                    | `perconalab/percona-search-mongodb`        |
-| `search.image.tag`                                 | mongot (search) container image tag                                           | `"1.70.1-1"`                               |
+| `search.image.repository`                          | mongot (search) container image repository                                    | `percona/percona-search-mongodb`           |
+| `search.image.tag`                                 | mongot (search) container image tag                                           | `"1.79.1-4"`                               |
 | `search.imagePullPolicy`                           | mongot image pull policy                                                      | `""`                                       |
 | `search.size`                                      | Number of mongot Pods per replset/shard (only `1` is supported)               | `1`                                        |
 | `search.configuration`                             | Raw mongot YAML merged on top of the operator-generated `mongot.conf`         | `""`                                       |
@@ -466,7 +466,7 @@ The chart can be customized using the following configurable parameters:
 | `clusterSync.enabled`                              | Create a `PerconaServerMongoDBClusterSync` CR to replicate data from a source MongoDB into this cluster | `false`                                     |
 | `clusterSync.name`                                 | Override the generated CR name (defaults to `<fullname>-sync`)                                          | `""`                                        |
 | `clusterSync.clusterName`                          | Target `PerconaServerMongoDB` cluster name (defaults to this chart's cluster)                           | `""`                                        |
-| `clusterSync.image`                                | Percona ClusterSync for MongoDB (PCSM) container image                                                  | `percona/percona-clustersync-mongodb:1.0.0` |
+| `clusterSync.image`                                | Percona ClusterSync for MongoDB (PCSM) container image                                                  | `percona/percona-clustersync-mongodb:1.1.0` |
 | `clusterSync.imagePullPolicy`                      | Pull policy for the PCSM image                                                                          | `""`                                        |
 | `clusterSync.imagePullSecrets`                     | Image pull secrets for the PCSM container                                                               | `[]`                                        |
 | `clusterSync.mode`                                 | Lifecycle intent: `running`, `paused`, or `finalized`                                                   | `running`                                   |
