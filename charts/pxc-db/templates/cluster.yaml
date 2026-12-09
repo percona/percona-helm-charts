@@ -198,6 +198,10 @@ spec:
     {{- if $pxc.mysqlAllocator }}
     mysqlAllocator: {{ $pxc.mysqlAllocator }}
     {{- end }}
+    {{- if $pxc.auditLog }}
+    auditLog:
+{{ $pxc.auditLog | toYaml | indent 6 }}
+    {{- end }}
     {{- if $pxc.extraPVCs }}
     extraPVCs:
 {{ $pxc.extraPVCs | toYaml | indent 6 }}
