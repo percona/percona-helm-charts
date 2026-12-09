@@ -7,6 +7,7 @@
 {{- include "pmm.tls.validate" . -}}
 {{- include "pmm.offlineRender.validate" . -}}
 {{- include "pmm.validateSecret" . -}}
+{{- include "pmm.passwordFiles.validate" . -}}
 {{- include "pmm.vm.validateCredential" . -}}
 {{- include "pmm.validateBackupIrsaSa" . -}}
 {{- include "pmm.replicas.validate" . -}}
@@ -186,7 +187,7 @@ spec:
             - configMapRef:
                 name: {{ include "pmm.fullname" . }}
                 optional: true
-            {{ if and (not .Values.secret.create) .Values.secret.name }}
+            {{ if and (not .Values.secret.create) .Values.secret.name (not .Values.secret.usePasswordFiles) }}
             - secretRef:
                  name: {{ .Values.secret.name }}
             {{ end }}
@@ -224,6 +225,24 @@ spec:
             optional ref would only serve to let a key deleted after install silently drop the
             env var again. Note charts/pmm still uses optional: true for its copy of this ref.
             */}}
+            {{- if .Values.secret.usePasswordFiles }}
+            - name: PMM_ADMIN_PASSWORD_FILE
+              value: {{ include "pmm.passwordFiles.dir" . }}/admin-password
+            {{- if (include "pmm.secretKeys" . | fromYaml).grafanaSecretKeyKey }}
+            - name: PMM_GRAFANA_SECRET_KEY_FILE
+              value: {{ include "pmm.passwordFiles.dir" . }}/grafana-secret-key
+            {{- end }}
+            - name: PMM_POSTGRES_PASSWORD_FILE
+              value: {{ include "pmm.passwordFiles.dir" . }}/postgres-password
+            - name: PMM_GRAFANA_DB_PASSWORD_FILE
+              value: {{ include "pmm.passwordFiles.dir" . }}/grafana-db-password
+            - name: PMM_CLICKHOUSE_PASSWORD_FILE
+              value: {{ include "pmm.passwordFiles.dir" . }}/clickhouse-password
+            - name: PMM_CLICKHOUSE_DATASOURCE_PASSWORD_FILE
+              value: {{ include "pmm.passwordFiles.dir" . }}/clickhouse-datasource-password
+            - name: PMM_VM_PASSWORD_FILE
+              value: {{ include "pmm.passwordFiles.dir" . }}/vm-password
+            {{- else }}
             {{ if .Values.secret.name }}
             - name: GF_SECURITY_ADMIN_PASSWORD
               valueFrom:
@@ -232,7 +251,8 @@ spec:
                   key: PMM_ADMIN_PASSWORD
                   optional: false
             {{ end }}
-            {{ if .Values.secret.create }}
+            {{- end }}
+            {{ if or .Values.secret.create .Values.secret.usePasswordFiles }}
             # additional secrets that could be used for Grafana iDP
             - name: GF_AUTH_GENERIC_OAUTH_CLIENT_ID
               valueFrom:
@@ -240,18 +260,21 @@ spec:
                   name: {{ .Values.secret.name }}
                   key: GF_AUTH_GENERIC_OAUTH_CLIENT_ID
                   optional: true
+            {{- if not .Values.secret.usePasswordFiles }}
             - name: GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET
               valueFrom:
                 secretKeyRef:
                   name: {{ .Values.secret.name }}
                   key: GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET
                   optional: true
+            {{- end }}
             {{ end }}
             - name: PMM_POSTGRES_USERNAME
               value: {{ index .Values "pg-db" "pmmUserName" | quote }}
             {{- /* With offlineRender.enabled the chart does not copy PG_PASSWORD/GF_PASSWORD into the users'
                    credentials secrets (that needs lookup), so the PostgreSQL operator generates them
                    and PMM and Grafana read the operator's copy instead. */}}
+            {{- if not .Values.secret.usePasswordFiles }}
             - name: PMM_POSTGRES_DBPASSWORD
               valueFrom:
                 secretKeyRef:
@@ -262,6 +285,7 @@ spec:
                   name: {{ .Values.secret.name }}
                   key: PG_PASSWORD
                   {{- end }}
+            {{- end }}
             - name: GF_DATABASE_TYPE
               value: "postgres"
             - name: GF_DATABASE_HOST
@@ -270,6 +294,7 @@ spec:
               value: "grafana"
             - name: GF_DATABASE_USER
               value: {{ index .Values "pg-db" "grafanaUserName" | quote }}
+            {{- if not .Values.secret.usePasswordFiles }}
             - name: GF_DATABASE_PASSWORD
               valueFrom:
                 secretKeyRef:
@@ -280,6 +305,7 @@ spec:
                   name: {{ .Values.secret.name }}
                   key: GF_PASSWORD
                   {{- end }}
+            {{- end }}
             # VictoriaMetrics (vmauth) credentials. Named PMM_HA_* on purpose: PMM Server reads them only
             # through PMM_VM_URL below, and the PMM_HA_ prefix keeps them out of the VMAGENT_* passthrough
             # that PMM forwards to every PMM Client's vmagent.
@@ -294,11 +320,13 @@ spec:
                   name: {{ .Values.secret.name }}
                   key: PMM_HA_VM_USERNAME
               {{- end }}
+            {{- if not .Values.secret.usePasswordFiles }}
             - name: PMM_HA_VM_PASSWORD
               valueFrom:
                 secretKeyRef:
                   name: {{ .Values.secret.name }}
                   key: PMM_HA_VM_PASSWORD
+            {{- end }}
             {{- /* Offline, the user ClickHouse is configured with comes from values, so PMM Server
                    takes it from the same place rather than from a secret key that could differ. */}}
             - name: PMM_CLICKHOUSE_USER
@@ -310,35 +338,45 @@ spec:
                   name: {{ .Values.secret.name }}
                   key: PMM_CLICKHOUSE_USER
               {{- end }}
+            {{- if not .Values.secret.usePasswordFiles }}
             - name: PMM_CLICKHOUSE_PASSWORD
               valueFrom:
                 secretKeyRef:
                   name: {{ .Values.secret.name }}
                   key: PMM_CLICKHOUSE_PASSWORD
+            {{- end }}
             # Read-only credentials for the Grafana ClickHouse data source, kept apart from the
             # privileged pair above because Grafana queries run on behalf of every signed-in user.
             {{- if .Values.offlineRender.enabled }}
             - name: PMM_CLICKHOUSE_DATASOURCE_USER
               value: {{ include "pmm.clickhouse.datasourceUser" . | quote }}
+            {{- if not .Values.secret.usePasswordFiles }}
             - name: PMM_CLICKHOUSE_DATASOURCE_PASSWORD
               valueFrom:
                 secretKeyRef:
                   name: {{ .Values.secret.name }}
                   key: PMM_CLICKHOUSE_DATASOURCE_PASSWORD
+            {{- end }}
             {{- else }}
             - name: PMM_CLICKHOUSE_DATASOURCE_USER
               valueFrom:
                 secretKeyRef:
                   name: {{ include "pmm.clickhouse.datasourceSecretName" . }}
                   key: PMM_CLICKHOUSE_DATASOURCE_USER
+            {{- if not .Values.secret.usePasswordFiles }}
             - name: PMM_CLICKHOUSE_DATASOURCE_PASSWORD
               valueFrom:
                 secretKeyRef:
                   name: {{ include "pmm.clickhouse.datasourceSecretName" . }}
                   key: PMM_CLICKHOUSE_DATASOURCE_PASSWORD
             {{- end }}
+            {{- end }}
             - name: PMM_VM_URL
+              {{- if .Values.secret.usePasswordFiles }}
+              value: "http://$(PMM_HA_VM_USERNAME)@{{ include "pmm.fullname" . }}-vmauth.{{ .Release.Namespace }}.svc.cluster.local:8427/"
+              {{- else }}
               value: "http://$(PMM_HA_VM_USERNAME):$(PMM_HA_VM_PASSWORD)@{{ include "pmm.fullname" . }}-vmauth.{{ .Release.Namespace }}.svc.cluster.local:8427/"
+              {{- end }}
             - name: PMM_CLICKHOUSE_ADDR
               value: "{{ include "pmm.fullname" . }}-clickhouse-sticky.{{ .Release.Namespace }}.svc.cluster.local:9000"
             - name: PMM_CLICKHOUSE_CLUSTER_NAME
@@ -395,7 +433,13 @@ spec:
                   [ -z "$GF_DATABASE_CA_CERT_PATH" ] || export PGSSLROOTCERT="$GF_DATABASE_CA_CERT_PATH"
                   [ -z "$GF_DATABASE_CLIENT_CERT_PATH" ] || export PGSSLCERT="$GF_DATABASE_CLIENT_CERT_PATH"
                   [ -z "$GF_DATABASE_CLIENT_KEY_PATH" ] || export PGSSLKEY="$GF_DATABASE_CLIENT_KEY_PATH"
+                  {{- if $.Values.secret.usePasswordFiles }}
+                  export PGPASSFILE=/run/pmm/grafana-db.pgpass
+                  ( umask 077; sed -e 's/[\\:]/\\&/g' -e 's/^/*:*:*:*:/' {{ include "pmm.passwordFiles.dir" $ }}/grafana-db-password > "$PGPASSFILE" )
+                  if PGCONNECT_TIMEOUT=3 timeout 5 \
+                  {{- else }}
                   if PGCONNECT_TIMEOUT=3 PGPASSWORD="$GF_DATABASE_PASSWORD" timeout 5 \
+                  {{- end }}
                        psql -w -h "${GF_DATABASE_HOST%:*}" -p "${GF_DATABASE_HOST##*:}" -U "$GF_DATABASE_USER" -d "$GF_DATABASE_NAME" -Atqc 'SELECT 1' >/dev/null 2>&1; then
                     echo "Grafana health check failed while its database answers SELECT 1: replica fault, restarting"
                     exit 1
@@ -421,6 +465,14 @@ spec:
             - name: encryption-key
               mountPath: /etc/secrets
               readOnly: true
+            {{- if .Values.secret.usePasswordFiles }}
+            # PMM Server links its credentials here; the volume is in memory, so they never reach the node's disk.
+            - name: pmm-run
+              mountPath: /run/pmm
+            - name: pmm-secrets
+              mountPath: {{ include "pmm.passwordFiles.dir" . }}
+              readOnly: true
+            {{- end }}
             {{- if .Values.certs.name }}
             - name: {{ .Values.certs.name }}
               mountPath: /srv/nginx
@@ -516,6 +568,42 @@ spec:
         - name: encryption-key
           secret:
             secretName: pg-encryption-key
+      {{- if .Values.secret.usePasswordFiles }}
+        - name: pmm-run
+          emptyDir:
+            medium: Memory
+        # Readable by the pod's group; no subPath, which would stop updates.
+        - name: pmm-secrets
+          projected:
+            defaultMode: 0440
+            sources:
+              {{- $files := include "pmm.passwordFiles.keys" . | fromYaml }}
+              - secret:
+                  name: {{ .Values.secret.name }}
+                  items:
+                    {{- range $file := keys $files | sortAlpha }}
+                    - key: {{ get $files $file | toYaml }}
+                      path: {{ $file }}
+                    {{- end }}
+              {{- if .Values.offlineRender.enabled }}
+              - secret:
+                  name: {{ index .Values "pg-db" "pmmUserName" }}-credentials
+                  items:
+                    - key: password
+                      path: postgres-password
+              - secret:
+                  name: {{ index .Values "pg-db" "grafanaUserName" }}-credentials
+                  items:
+                    - key: password
+                      path: grafana-db-password
+              {{- else }}
+              - secret:
+                  name: {{ include "pmm.clickhouse.datasourceSecretName" . }}
+                  items:
+                    - key: PMM_CLICKHOUSE_DATASOURCE_PASSWORD
+                      path: clickhouse-datasource-password
+              {{- end }}
+      {{- end }}
       {{- if .Values.certs.name }}
         - name: {{ .Values.certs.name }}
           secret:

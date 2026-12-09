@@ -269,6 +269,35 @@ secret:
   ## is the Grafana PostgreSQL database user password.
   ##
   pmm_password: ""
+  ## @param secret.usePasswordFiles Give PMM Server its credentials as files mounted from the Secrets that hold them instead of environment variables. Needs PMM Server 3.12.0 or later.
+  ## The `secret.name` Secret's other keys then don't reach PMM Server as environment variables: see "Credentials as files" in the README.
+  ##
+  usePasswordFiles: false
+  ## Keys of the `secret.name` Secret that PMM Server reads with `secret.usePasswordFiles`. The chart's other
+  ## components (VictoriaMetrics, PostgreSQL, ClickHouse) read the default key names, which must stay in the Secret.
+  ##
+  secretKeys:
+    ## @param secret.secretKeys.adminPasswordKey Key that holds the PMM admin password. Read only with `secret.usePasswordFiles`.
+    ##
+    adminPasswordKey: PMM_ADMIN_PASSWORD
+    ## @param secret.secretKeys.grafanaSecretKeyKey Key that holds Grafana's secret key. Read only with `secret.usePasswordFiles`. Empty: the chart doesn't supply it.
+    ##
+    grafanaSecretKeyKey: ""
+    ## @param secret.secretKeys.postgresPasswordKey Key that holds the password of PMM Server's PostgreSQL user. Read only with `secret.usePasswordFiles`, and not with `offlineRender.enabled`.
+    ##
+    postgresPasswordKey: PG_PASSWORD
+    ## @param secret.secretKeys.grafanaDbPasswordKey Key that holds the password of Grafana's PostgreSQL user. Read only with `secret.usePasswordFiles`, and not with `offlineRender.enabled`.
+    ##
+    grafanaDbPasswordKey: GF_PASSWORD
+    ## @param secret.secretKeys.clickhousePasswordKey Key that holds the ClickHouse password. Read only with `secret.usePasswordFiles`.
+    ##
+    clickhousePasswordKey: PMM_CLICKHOUSE_PASSWORD
+    ## @param secret.secretKeys.clickhouseDatasourcePasswordKey Key that holds the password of the read-only ClickHouse user of the Grafana data source. Read only with `secret.usePasswordFiles` and `offlineRender.enabled`.
+    ##
+    clickhouseDatasourcePasswordKey: PMM_CLICKHOUSE_DATASOURCE_PASSWORD
+    ## @param secret.secretKeys.vmPasswordKey Key that holds the VictoriaMetrics password. Read only with `secret.usePasswordFiles`.
+    ##
+    vmPasswordKey: PMM_HA_VM_PASSWORD
   ##
   ## @param secret.clickhouse_user ClickHouse user. If not set, defaults to "clickhouse_pmm"
   ## When secret.create: true and this is empty, "clickhouse_pmm" is used.
