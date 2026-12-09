@@ -64,6 +64,8 @@ It removes all of the resources associated with the last release of the chart as
 | `secret.pmm_password` | Initial PMM password - it changes only on the first deployment, ignored if PMM was already provisioned and just restarted. If PMM admin password is not set, it will be generated. | `""`         |
 | `certs`               | Optional certificates, if not provided PMM would use generated self-signed certificates,                                                                                           | `{}`         |
 
+`helm upgrade` keeps the Secret that the chart creates. If an upgrade with an earlier chart version deleted it, set `secret.pmm_password` to the current admin password to have the chart create it again: the chart never fills it with a new random password.
+
 
 ### PMM encryption key
 
