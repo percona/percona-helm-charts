@@ -161,10 +161,30 @@ is anywhere else, since the init containers that back it up mount nothing but th
 Create password if it does not exist or reuse existing one.
 */}}
 {{- define "pmm.password" -}}
-{{- $secret := lookup "v1" "Secret" .Release.Namespace .Values.secret.name -}}
+{{- $secret := lookup "v1" "Secret" (include "pmm.namespace" .) .Values.secret.name -}}
 {{- if and $secret $secret.data.PMM_ADMIN_PASSWORD -}}
 {{ $secret.data.PMM_ADMIN_PASSWORD }}
 {{- else -}}
 {{ .Values.secret.pmm_password | default (randAscii 16) | b64enc }}
+{{- end -}}
+{{- end -}}
+
+{{/*
+Whether to render the chart's Secret: on install, or on upgrade when the release owns it or secret.pmm_password
+can refill it, never with a random password that wouldn't match the one PMM Server uses.
+*/}}
+{{- define "pmm.secret.render" -}}
+{{- if .Values.secret.create -}}
+{{- $secret := lookup "v1" "Secret" (include "pmm.namespace" .) .Values.secret.name -}}
+{{- if .Release.IsInstall -}}
+true
+{{- else if $secret -}}
+{{- $annotations := $secret.metadata.annotations | default dict -}}
+{{- if and (eq (get $annotations "meta.helm.sh/release-name") .Release.Name) (eq (get $annotations "meta.helm.sh/release-namespace") .Release.Namespace) -}}
+true
+{{- end -}}
+{{- else if .Values.secret.pmm_password -}}
+true
+{{- end -}}
 {{- end -}}
 {{- end -}}
