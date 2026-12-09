@@ -69,6 +69,7 @@ It removes all of the resources associated with the last release of the chart as
 | `secret.secretKeys.grafanaDbPasswordKey` | Key in the Secret that holds the password of Grafana's PostgreSQL user, read only with `secret.usePasswordFiles`. Only for an external PostgreSQL. Empty: the chart doesn't supply it. | `""` |
 | `secret.secretKeys.clickhousePasswordKey` | Key in the Secret that holds the password of PMM Server's ClickHouse user, read only with `secret.usePasswordFiles`. Only for an external ClickHouse. Empty: the chart doesn't supply it. | `""` |
 | `secret.secretKeys.clickhouseDatasourcePasswordKey` | Key in the Secret that holds the password of the read-only ClickHouse user of the Query Analytics data source, read only with `secret.usePasswordFiles`. Only for an external ClickHouse. Empty: the chart doesn't supply it. | `""` |
+| `secret.secretKeys.vmPasswordKey` | Key in the Secret that holds the password of an external VictoriaMetrics, whose `pmmEnv.PMM_VM_URL` then has the username but no password. Read only with `secret.usePasswordFiles`; needs PMM Server 3.12.0 or later. Empty: the chart doesn't supply it. | `""` |
 | `certs`               | Optional certificates, if not provided PMM would use generated self-signed certificates,                                                                                           | `{}`         |
 
 `helm upgrade` keeps the Secret that the chart creates. If an upgrade with an earlier chart version deleted it, set `secret.pmm_password` to the current admin password to have the chart create it again: the chart never fills it with a new random password. The same applies when you change `secret.secretKeys.adminPasswordKey` on an existing release: the chart doesn't move the password to the new key, so it stops the upgrade unless `secret.pmm_password` is set.
@@ -118,14 +119,15 @@ With `secret.usePasswordFiles: true`, PMM Server gets its credentials as files i
   ```
 
   With the built-in databases, leave these keys empty: PMM Server doesn't apply the passwords to them, and a ClickHouse password other than the default breaks Query Analytics.
+- With an external VictoriaMetrics that needs a password, name its key in `secret.secretKeys.vmPasswordKey` and set `PMM_VM_URL` in `pmmEnv` with the username but without the password, such as `http://pmm@victoriametrics.example.com:8428/`. This needs PMM Server 3.12.0 or later.
 - The chart stops the install or upgrade in these cases:
-    - `pmmEnv` sets a credential as an environment variable.
+    - `pmmEnv` sets a credential as an environment variable, or `pmmEnv.PMM_VM_URL` has a password.
     - The Secret lacks a key that `secret.secretKeys` names, or holds an empty value under it.
     - `secret.create` is true and `secret.secretKeys` names a key for a credential other than the admin password: the Secret that the chart creates holds only the admin password.
     - `secret.name` is set and `secret.secretKeys` names no key to mount from it.
     - The Secret has a `GF_SECURITY_SECRET_KEY` key and `secret.secretKeys.grafanaSecretKeyKey` is empty.
     - A Secret you created holds other keys that reached PMM Server as environment variables, such as `GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET`. The message lists them. Name the key of a credential, such as `PMM_POSTGRES_DBPASSWORD`, in `secret.secretKeys`. Set each other one in `pmmEnv`, a secret as a `$__file{}` reference, or remove it from the Secret if PMM Server doesn't need it.
-    - `image.tag` is a PMM Server version before 3.11.0.
+    - `image.tag` is a PMM Server version before 3.11.0, or before 3.12.0 with `secret.secretKeys.vmPasswordKey` set.
 
   The checks of a Secret you created need access to the cluster, so `helm template` skips them.
 
