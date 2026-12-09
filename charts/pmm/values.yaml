@@ -122,6 +122,9 @@ secret:
     ## @param secret.secretKeys.clickhouseDatasourcePasswordKey Key in the Secret that holds the password of the read-only ClickHouse user of the Query Analytics data source, read only with `secret.usePasswordFiles`. Empty: the chart doesn't supply it.
     ##
     clickhouseDatasourcePasswordKey: ""
+    ## @param secret.secretKeys.vmPasswordKey Key in the Secret that holds the password of an external VictoriaMetrics, whose `pmmEnv.PMM_VM_URL` then has the username but no password. Read only with `secret.usePasswordFiles`; needs PMM Server 3.12.0 or later. Empty: the chart doesn't supply it.
+    ##
+    vmPasswordKey: ""
   ##
   # GF_AUTH_GENERIC_OAUTH_CLIENT_ID optional client ID to integrate Grafana with internal iDP, requires other env defined as well under pmmEnv
   # GF_AUTH_GENERIC_OAUTH_CLIENT_ID:

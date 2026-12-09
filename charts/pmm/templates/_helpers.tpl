@@ -168,6 +168,7 @@ postgres-password: {secretKey: postgresPasswordKey, fileVar: PMM_POSTGRES_PASSWO
 grafana-db-password: {secretKey: grafanaDbPasswordKey, fileVar: PMM_GRAFANA_DB_PASSWORD_FILE, envVars: [GF_DATABASE_PASSWORD]}
 clickhouse-password: {secretKey: clickhousePasswordKey, fileVar: PMM_CLICKHOUSE_PASSWORD_FILE, envVars: [PMM_CLICKHOUSE_PASSWORD]}
 clickhouse-datasource-password: {secretKey: clickhouseDatasourcePasswordKey, fileVar: PMM_CLICKHOUSE_DATASOURCE_PASSWORD_FILE, envVars: [PMM_CLICKHOUSE_DATASOURCE_PASSWORD]}
+vm-password: {secretKey: vmPasswordKey, fileVar: PMM_VM_PASSWORD_FILE, envVars: []}
 {{- end -}}
 
 {{/*
@@ -261,6 +262,9 @@ Fails on settings that can't work with secret.usePasswordFiles.
 {{- $catalog := include "pmm.passwordFiles.catalog" . | fromYaml -}}
 {{- $keys := include "pmm.secretKeys" . | fromYaml -}}
 {{- $mounted := include "pmm.passwordFiles.keys" . | fromYaml -}}
+{{- if and $version (hasKey $mounted "vm-password") (semverCompare "<3.12.0" $version) -}}
+{{- fail (printf "secret.secretKeys.vmPasswordKey needs PMM Server 3.12.0 or later, but image.tag is %s: earlier versions ignore the VictoriaMetrics password file. Use a newer image or leave secret.secretKeys.vmPasswordKey empty." $tag) -}}
+{{- end -}}
 {{- $fileOf := dict -}}
 {{- range $file, $credential := $catalog -}}
 {{- range $name := $credential.envVars -}}
@@ -278,6 +282,9 @@ Fails on settings that can't work with secret.usePasswordFiles.
 {{- $credential := get $catalog (get $fileOf $name) -}}
 {{- fail (printf "pmmEnv.%s passes a credential as an environment variable, which secret.usePasswordFiles turns off. Remove it and supply the credential as a file, through secret.secretKeys.%s or %s." $name $credential.secretKey $credential.fileVar) -}}
 {{- end -}}
+{{- end -}}
+{{- if regexMatch "^[^:/?#]+://[^/?#]*:[^/?#]*@" (get $pmmEnv "PMM_VM_URL" | toString) -}}
+{{- fail "pmmEnv.PMM_VM_URL has a password, which secret.usePasswordFiles keeps out of the environment. Keep only the username in the URL and supply the password as a file, through secret.secretKeys.vmPasswordKey or PMM_VM_PASSWORD_FILE." -}}
 {{- end -}}
 {{- if .Values.secret.create -}}
 {{- if not .Values.secret.name -}}
