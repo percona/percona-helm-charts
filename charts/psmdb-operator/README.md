@@ -15,26 +15,15 @@ This chart will deploy the Operator Pod for the further Percona Server for Mongo
 
 ## Custom Resource Definitions
 
-The operator Custom Resource Definitions (CRDs) are distributed in a separate chart, [psmdb-operator-crds](https://github.com/percona/percona-helm-charts/tree/main/charts/psmdb-operator-crds). Install it before the operator, and upgrade it before upgrading the operator. See its [README](https://github.com/percona/percona-helm-charts/tree/main/charts/psmdb-operator-crds) for install, upgrade and migration instructions.
+By default, `helm install` installs the operator Custom Resource Definitions (CRDs) from this chart's `crds/` directory. Helm installs CRDs from `crds/` only on the first install and never upgrades them.
 
-> **Deprecation notice:** This chart still ships the CRDs in its `crds/` directory, but this is deprecated and will be removed in release 1.27.0. Helm never upgrades CRDs installed this way. If your CRDs were installed from the `crds/` directory, migrate them to the `psmdb-operator-crds` chart as described in [Migrating from the `crds/` directory](https://github.com/percona/percona-helm-charts/tree/main/charts/psmdb-operator-crds#migrating-from-the-crds-directory).
+Alternatively, you can install the CRDs with the separate [psmdb-operator-crds](https://github.com/percona/percona-helm-charts/tree/main/charts/psmdb-operator-crds) chart **before** installing the operator. This lets you upgrade the CRDs with `helm upgrade`. When the CRDs already exist, Helm skips the `crds/` directory of this chart. See the CRD chart [README](https://github.com/percona/percona-helm-charts/tree/main/charts/psmdb-operator-crds) for install, upgrade and migration instructions.
 
 ## Installing the chart
 
 ```sh
 helm repo add percona https://percona.github.io/percona-helm-charts/
-helm install psmdb-operator-crds percona/psmdb-operator-crds --version 1.24.0 --namespace my-namespace --create-namespace
-helm install my-operator percona/psmdb-operator --version 1.24.0 --namespace my-namespace
-```
-
-## Upgrading the chart
-
-Upgrade the CRD chart first, then the operator (see [Upgrading](https://github.com/percona/percona-helm-charts/tree/main/charts/psmdb-operator-crds#upgrading) in the CRD chart README for details):
-
-```sh
-helm repo update
-helm upgrade psmdb-operator-crds percona/psmdb-operator-crds --version 1.24.0 --namespace my-namespace
-helm upgrade my-operator percona/psmdb-operator --version 1.24.0 --namespace my-namespace
+helm install my-operator percona/psmdb-operator --version 1.24.0 --namespace my-namespace --create-namespace
 ```
 
 The chart can be customized using the following configurable parameters:
@@ -83,6 +72,24 @@ Alternatively a YAML file that specifies the values for the parameters can be pr
 ```sh
 helm install psmdb-operator -f values.yaml percona/psmdb-operator
 ```
+
+## Upgrading the chart
+
+Upgrade the CRD chart first, then the operator (see [Upgrading](https://github.com/percona/percona-helm-charts/tree/main/charts/psmdb-operator-crds#upgrading) in the CRD chart README for details):
+
+```sh
+helm repo update
+helm upgrade psmdb-operator-crds percona/psmdb-operator-crds --version 1.24.0 --namespace my-namespace
+helm upgrade my-operator percona/psmdb-operator --version 1.24.0 --namespace my-namespace
+```
+
+If your CRDs were installed from the `crds/` directory, `helm upgrade` does not update them. Upgrade them with `kubectl` before upgrading the operator:
+
+```sh
+kubectl apply --server-side -f https://raw.githubusercontent.com/percona/percona-server-mongodb-operator/v1.24.0/deploy/crd.yaml -n my-namespace
+```
+
+Or move them to the CRD chart, as described in [Migrating from the `crds/` directory](https://github.com/percona/percona-helm-charts/tree/main/charts/psmdb-operator-crds#migrating-from-the-crds-directory).
 
 ## Deploy the database
 
