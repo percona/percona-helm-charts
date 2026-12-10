@@ -250,6 +250,17 @@ Mount path of the credential files the chart supplies with secret.usePasswordFil
 {{- end -}}
 
 {{/*
+Fails on a secret.secretKeys.adminPasswordKey that renames the key of a Secret whose keys all become environment
+variables.
+*/}}
+{{- define "pmm.secretKeys.validate" -}}
+{{- $key := include "pmm.secretKeys.admin" . -}}
+{{- if and (not .Values.secret.create) .Values.secret.name (not .Values.secret.usePasswordFiles) (ne $key "PMM_ADMIN_PASSWORD") -}}
+{{- fail (printf "secret.secretKeys.adminPasswordKey is %s, but every key of Secret %s reaches PMM Server as an environment variable, and PMM Server writes a variable it doesn't know to its log, value included. Keep the admin password under PMM_ADMIN_PASSWORD, or set secret.usePasswordFiles to true, which mounts the key as a file." $key .Values.secret.name) -}}
+{{- end -}}
+{{- end -}}
+
+{{/*
 Fails on settings that can't work with secret.usePasswordFiles.
 */}}
 {{- define "pmm.passwordFiles.validate" -}}
