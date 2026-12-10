@@ -101,7 +101,7 @@ secret:
   ##
   usePasswordFiles: false
   secretKeys:
-    ## @param secret.secretKeys.adminPasswordKey Key in the Secret that holds the PMM admin password
+    ## @param secret.secretKeys.adminPasswordKey Key in the Secret that holds the PMM admin password. A Secret you created (`secret.create: false`) needs `secret.usePasswordFiles` for any other key than the default: as an environment variable, PMM Server would write it to its log.
     ##
     adminPasswordKey: PMM_ADMIN_PASSWORD
     ## @param secret.secretKeys.grafanaSecretKeyKey Key in the Secret that holds Grafana's secret key, read only with `secret.usePasswordFiles`. Empty: the chart doesn't supply it.
