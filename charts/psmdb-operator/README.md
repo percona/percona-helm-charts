@@ -75,21 +75,28 @@ helm install psmdb-operator -f values.yaml percona/psmdb-operator
 
 ## Upgrading the chart
 
-Upgrade the CRD chart first, then the operator (see [Upgrading](https://github.com/percona/percona-helm-charts/tree/main/charts/psmdb-operator-crds#upgrading) in the CRD chart README for details):
+Upgrading the operator is a two-step process: upgrade the CRDs first, then upgrade the operator.
+
+### Step 1: Upgrade the CRDs
+
+The procedure depends on how the CRDs were originally installed:
+
+- **Using the [psmdb-operator-crds](https://github.com/percona/percona-helm-charts/tree/main/charts/psmdb-operator-crds) chart:** follow the [upgrade instructions](https://github.com/percona/percona-helm-charts/tree/main/charts/psmdb-operator-crds#upgrading) in the CRD chart README.
+- **From the `crds/` directory of this chart:** Helm does not upgrade these CRDs, so use one of the following options:
+  - **Apply the CRDs manually** with `kubectl`:
+
+    ```sh
+    kubectl apply --server-side -f https://raw.githubusercontent.com/percona/percona-server-mongodb-operator/v1.24.0/deploy/crd.yaml
+    ```
+
+  - **Migrate the CRDs to the CRD chart** by following [Migrating from the `crds/` directory](https://github.com/percona/percona-helm-charts/tree/main/charts/psmdb-operator-crds#migrating-from-the-crds-directory). Subsequent CRD upgrades can then be performed with `helm upgrade`.
+
+### Step 2: Upgrade the operator
 
 ```sh
 helm repo update
-helm upgrade psmdb-operator-crds percona/psmdb-operator-crds --version 1.24.0 --namespace my-namespace
 helm upgrade my-operator percona/psmdb-operator --version 1.24.0 --namespace my-namespace
 ```
-
-If your CRDs were installed from the `crds/` directory, `helm upgrade` does not update them. Upgrade them with `kubectl` before upgrading the operator:
-
-```sh
-kubectl apply --server-side -f https://raw.githubusercontent.com/percona/percona-server-mongodb-operator/v1.24.0/deploy/crd.yaml -n my-namespace
-```
-
-Or move them to the CRD chart, as described in [Migrating from the `crds/` directory](https://github.com/percona/percona-helm-charts/tree/main/charts/psmdb-operator-crds#migrating-from-the-crds-directory).
 
 ## Deploy the database
 
