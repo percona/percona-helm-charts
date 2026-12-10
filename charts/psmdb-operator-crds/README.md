@@ -19,14 +19,6 @@ Useful links:
 | `PerconaServerMongoDBRestore`     | `perconaservermongodbrestores.psmdb.percona.com`      | A restore operation for a MongoDB cluster                                                                     |
 | `PerconaServerMongoDBClusterSync` | `perconaservermongodbclustersyncs.psmdb.percona.com`  | A Percona ClusterSync for MongoDB (PCSM) replication job for migrating data into an operator-managed cluster |
 
-## Why a separate CRD chart?
-
-Helm installs CRDs placed in a chart's `crds/` directory only during `helm install` and never updates them during `helm upgrade`. This is by design, to prevent accidental data loss.
-
-This separate chart ships the CRDs as regular templates, which allows you to:
-1. **Install CRDs independently** - deploy the CRDs before installing the operator.
-2. **Upgrade CRDs** - use `helm upgrade` to update the CRDs when a new operator version is released.
-
 > **Note:** CRDs are cluster-scoped. The `--namespace` passed to Helm only defines where the Helm release metadata is stored.
 
 # Installation
