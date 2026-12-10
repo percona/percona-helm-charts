@@ -403,7 +403,7 @@ The chart can be customized using the following configurable parameters:
 | `backup.envFrom`                                   | Custom environment variable sources (ConfigMaps/Secrets) for Backup Pods                                                          | `[]`                             |
 | `backup.restartOnFailure`                          | Backup Pods restart policy                                                                                                        | `true`                           |
 | `backup.image.repository`                          | PBM Container image repository                                                                                                    | `percona/percona-backup-mongodb` |
-| `backup.image.tag`                                 | PBM Container image tag                                                                                                           | `2.17.0`                         |
+| `backup.image.tag`                                 | PBM Container image tag                                                                                                           | `2.17.1`                         |
 | `backup.livenessProbe`                             | Override the default liveness probe of the backup-agent container. When not set, the backup-agent container has no liveness probe | `{}`                             |
 | `backup.readinessProbe`                            | Set a readiness probe for the backup-agent container. When not set, the container has no readiness probe                          | `{}`                             |
 | `backup.storages`                                  | Local/remote backup storages settings                                         | `{}`                             |
@@ -466,7 +466,7 @@ The chart can be customized using the following configurable parameters:
 | `clusterSync.enabled`                              | Create a `PerconaServerMongoDBClusterSync` CR to replicate data from a source MongoDB into this cluster | `false`                                     |
 | `clusterSync.name`                                 | Override the generated CR name (defaults to `<fullname>-sync`)                                          | `""`                                        |
 | `clusterSync.clusterName`                          | Target `PerconaServerMongoDB` cluster name (defaults to this chart's cluster)                           | `""`                                        |
-| `clusterSync.image`                                | Percona ClusterSync for MongoDB (PCSM) container image                                                  | `percona/percona-clustersync-mongodb:1.1.0` |
+| `clusterSync.image`                                | Percona ClusterSync for MongoDB (PCSM) container image                                                  | `percona/percona-clustersync-mongodb:1.1.1` |
 | `clusterSync.imagePullPolicy`                      | Pull policy for the PCSM image                                                                          | `""`                                        |
 | `clusterSync.imagePullSecrets`                     | Image pull secrets for the PCSM container                                                               | `[]`                                        |
 | `clusterSync.mode`                                 | Lifecycle intent: `running`, `paused`, or `finalized`                                                   | `running`                                   |
