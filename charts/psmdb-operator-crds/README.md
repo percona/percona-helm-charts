@@ -1,123 +1,131 @@
-# psmdb-operator-crds
+# Percona Operator for MongoDB CRDs
 
-A Helm chart for Percona Server for MongoDB Operator Custom Resource Definitions (CRDs).
+This chart installs the Custom Resource Definitions (CRDs) required by the [Percona Operator for MongoDB](https://github.com/percona/percona-helm-charts/tree/main/charts/psmdb-operator).
+Useful links:
+- [Operator Github repository](https://github.com/percona/percona-server-mongodb-operator)
+- [Operator Documentation](https://www.percona.com/doc/kubernetes-operator-for-psmongodb/index.html)
 
-## Overview
+## Pre-requisites
+* Kubernetes 1.32+
+* Helm v3 (Helm 3.17.0+ if you want to use `--take-ownership`)
+* Permissions to create cluster-scoped resources (`CustomResourceDefinition`)
 
-This chart contains the CRDs required by the Percona Operator for MongoDB:
-- `PerconaServerMongoDB` - defines a MongoDB cluster managed by the operator
-- `PerconaServerMongoDBBackup` - defines a backup for a MongoDB cluster
-- `PerconaServerMongoDBClusterSync` - defines a Percona ClusterSync for MongoDB (PCSM) replication job for migrating data into an operator-managed cluster
-- `PerconaServerMongoDBRestore` - defines a restore operation for a MongoDB cluster
+## Custom Resource Definitions
 
-## Why a Separate CRD Chart?
+| Kind                              | CRD name                                              | Description                                                                                                   |
+| --------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `PerconaServerMongoDB`            | `perconaservermongodbs.psmdb.percona.com`             | A MongoDB cluster managed by the operator                                                                     |
+| `PerconaServerMongoDBBackup`      | `perconaservermongodbbackups.psmdb.percona.com`       | A backup of a MongoDB cluster                                                                                 |
+| `PerconaServerMongoDBRestore`     | `perconaservermongodbrestores.psmdb.percona.com`      | A restore operation for a MongoDB cluster                                                                     |
+| `PerconaServerMongoDBClusterSync` | `perconaservermongodbclustersyncs.psmdb.percona.com`  | A Percona ClusterSync for MongoDB (PCSM) replication job for migrating data into an operator-managed cluster |
 
-Helm has a limitation where CRDs placed in the `crds/` directory of a chart are only installed during `helm install` but are never updated during `helm upgrade`. This is by design to prevent accidental data loss.
+## Why a separate CRD chart?
 
-This separate CRD chart allows you to:
-1. **Install CRDs independently** - Deploy CRDs before installing the operator
-2. **Upgrade CRDs** - Use `helm upgrade` to update CRDs when new versions are released
+Helm installs CRDs placed in a chart's `crds/` directory only during `helm install` and never updates them during `helm upgrade`. This is by design, to prevent accidental data loss.
 
-## Installation
+This separate chart ships the CRDs as regular templates, which allows you to:
+1. **Install CRDs independently** - deploy the CRDs before installing the operator.
+2. **Upgrade CRDs** - use `helm upgrade` to update the CRDs when a new operator version is released.
 
-Install the CRD chart first:
+> **Note:** CRDs are cluster-scoped. The `--namespace` passed to Helm only defines where the Helm release metadata is stored.
+
+# Installation
+
+## Installing the chart
+
+Install the CRD chart first, then the operator:
 
 ```sh
 helm repo add percona https://percona.github.io/percona-helm-charts/
 helm install psmdb-operator-crds percona/psmdb-operator-crds --version 1.24.0 --namespace psmdb --create-namespace
+helm install psmdb-operator percona/psmdb-operator --version 1.24.0 --namespace psmdb
 ```
 
-> **Note:** Deleting CRD chart will trigger deletion of all the custom resources created using the CRDs thus deleting all clusters.
->  Uninstalling percona/psmdb-operator-crds chart should be approached with caution. By default the chart protects against this
->  (`preserveCrds: true`, see [Protecting CRDs from Deletion](#protecting-crds-from-deletion)).
+> **Note:** If the CRDs are already in the cluster (installed by the operator chart from its `crds/` directory), see [Migrating from the `crds/` directory](#migrating-from-the-crds-directory).
 
-Then install the operator:
+The chart can be customized using the following configurable parameters:
+
+| Parameter      | Description                                                                                                                                  | Default |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| `preserveCrds` | Add the `helm.sh/resource-policy: keep` annotation to the CRDs so they survive `helm uninstall`. Set to `false` to let uninstall remove them | `true`  |
+
+Specify parameters using `--set key=value[,key=value]` argument to `helm install`
+
+Alternatively a YAML file that specifies the values for the parameters can be provided like this:
 
 ```sh
-helm install psmdb-operator percona/psmdb-operator --namespace psmdb
+helm install psmdb-operator-crds -f values.yaml percona/psmdb-operator-crds --namespace psmdb
 ```
 
-## Protecting CRDs from Deletion
+# Upgrading
 
-Deleting these CRDs deletes every custom resource stored under them, i.e. all your
-MongoDB clusters. A GitOps tool (Flux, Argo CD, etc.) can trigger this accidentally
-by pruning or reinstalling the chart.
-
-To guard against that, the chart sets `preserveCrds: true` by default, which adds the
-[`helm.sh/resource-policy: keep`](https://helm.sh/docs/howto/charts_tips_and_tricks/#tell-helm-not-to-uninstall-a-resource)
-annotation to the CRDs. Helm then leaves the CRDs in place on `helm uninstall`
-instead of deleting them.
-
-If you deliberately want `helm uninstall` to remove the CRDs (for example, in an
-ephemeral test cluster), opt out with `preserveCrds: false`:
-
-```sh
-helm install psmdb-operator-crds percona/psmdb-operator-crds --version 1.24.0 --namespace psmdb --create-namespace --set preserveCrds=false
-```
-
-| Value          | Default | Description                                                                                                                    |
-| -------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------|
-| `preserveCrds` | `true`  | Add `helm.sh/resource-policy: keep` to the CRDs so they survive `helm uninstall`. Set to `false` to let uninstall remove them. |
-
-> **Note:** With the default `preserveCrds: true` the CRDs are intentionally left behind on
-> uninstall and must be removed manually (`kubectl delete crd ...`) if you truly want them gone.
-
-## Upgrading CRDs
-
-When upgrading to a new version of the operator, upgrade the CRDs first:
+Upgrade the CRDs **first**, then the operator:
 
 ```sh
 helm repo update
 helm upgrade psmdb-operator-crds percona/psmdb-operator-crds --version 1.24.0 --namespace psmdb
-```
-
-> **Note:** If you're using Helm 3.17.0 or later, you can use the `--take-ownership` flag when upgrading CRDs that were initially installed via the `crds/` directory:
->
-> ```sh
-> helm upgrade --install psmdb-operator-crds percona/psmdb-operator-crds --namespace psmdb --take-ownership
-> ```
-
-Then upgrade the operator:
-
-```sh
 helm upgrade psmdb-operator percona/psmdb-operator --version 1.24.0 --namespace psmdb
 ```
 
-## Taking Ownership of Existing CRDs
+## Migrating from the `crds/` directory
 
-If you have CRDs that were previously installed via the `crds/` directory and want to manage them with this chart, you need to add Helm labels and annotations. **This is required because CRDs installed via the `crds/` directory don't have Helm ownership metadata, which prevents this chart from managing them.**
+If you installed the operator chart without this CRD chart, the CRDs came from the operator chart's `crds/` directory. Helm never upgrades those CRDs, and they lack the Helm ownership metadata this chart needs to manage them. Installing this chart over them fails with an `invalid ownership metadata` error.
 
-### Taking Ownership Manually
+To move the existing CRDs to this chart (taking ownership), use one of the options below. Your existing clusters and other custom resources are not affected.
 
-If you want to take ownership of existing CRDs to manage them with this chart:
-
-```sh
-CRDS=(perconaservermongodbs.psmdb.percona.com perconaservermongodbbackups.psmdb.percona.com perconaservermongodbclustersyncs.psmdb.percona.com perconaservermongodbrestores.psmdb.percona.com)
-kubectl label crds "${CRDS[@]}" app.kubernetes.io/managed-by=Helm --overwrite
-kubectl annotate crds "${CRDS[@]}" meta.helm.sh/release-name=psmdb-operator-crds
-kubectl annotate crds "${CRDS[@]}" meta.helm.sh/release-namespace=psmdb
-```
-
-Or use Helm 3.17.0+ with `--take-ownership`:
+### Option 1: Use `--take-ownership` (Helm 3.17.0+)
 
 ```sh
 helm upgrade --install psmdb-operator-crds percona/psmdb-operator-crds --version 1.24.0 --namespace psmdb --take-ownership
 ```
 
-## Troubleshooting
+### Option 2: Add ownership metadata manually (Helm < 3.17.0)
 
-### Error: "invalid ownership metadata" when installing CRD chart
+Add the Helm labels and annotations, then install the chart as usual. The release name and namespace must match the ones you use for the CRD chart:
+
+```sh
+CRDS=(perconaservermongodbs.psmdb.percona.com perconaservermongodbbackups.psmdb.percona.com perconaservermongodbclustersyncs.psmdb.percona.com perconaservermongodbrestores.psmdb.percona.com)
+kubectl label crds "${CRDS[@]}" app.kubernetes.io/managed-by=Helm --overwrite
+kubectl annotate crds "${CRDS[@]}" meta.helm.sh/release-name=psmdb-operator-crds --overwrite
+kubectl annotate crds "${CRDS[@]}" meta.helm.sh/release-namespace=psmdb --overwrite
+helm upgrade --install psmdb-operator-crds percona/psmdb-operator-crds --version 1.24.0 --namespace psmdb
+```
+
+# Uninstalling
+
+> **Warning:** Deleting the CRDs deletes every custom resource stored under them, i.e. **all your MongoDB clusters, backups and restores**. Uninstalling the `percona/psmdb-operator-crds` chart should be approached with caution.
+
+## Protecting CRDs from deletion
+
+A GitOps tool (Flux, Argo CD, etc.) can delete the CRDs accidentally by pruning or reinstalling the chart. To guard against that, the chart sets `preserveCrds: true` by default, which adds the [`helm.sh/resource-policy: keep`](https://helm.sh/docs/howto/charts_tips_and_tricks/#tell-helm-not-to-uninstall-a-resource) annotation to the CRDs. Helm then leaves the CRDs in place on `helm uninstall` instead of deleting them.
+
+```sh
+helm uninstall psmdb-operator-crds --namespace psmdb
+```
+
+With the default `preserveCrds: true`, the command above removes only the Helm release; the CRDs and your clusters stay in place. If you truly want the CRDs gone, delete them manually:
+
+```sh
+kubectl delete crd perconaservermongodbs.psmdb.percona.com perconaservermongodbbackups.psmdb.percona.com perconaservermongodbclustersyncs.psmdb.percona.com perconaservermongodbrestores.psmdb.percona.com
+```
+
+If you deliberately want `helm uninstall` to remove the CRDs (for example, in an ephemeral test cluster), install or upgrade the chart with `--set preserveCrds=false` before uninstalling.
+
+# Troubleshooting
+
+### Error: "invalid ownership metadata" when installing the CRD chart
 
 If you see an error like:
+
 ```
 Error: invalid ownership metadata; label validation error: missing key "app.kubernetes.io/managed-by"
 ```
 
-This means CRDs were previously installed via the `crds/` directory and lack Helm ownership metadata. To fix this:
+the CRDs were previously installed via the `crds/` directory and lack Helm ownership metadata. Follow [Migrating from the `crds/` directory](#migrating-from-the-crds-directory) to fix it.
 
-1. **Use `--take-ownership` flag** (Helm 3.17.0+):
-   ```sh
-   helm install psmdb-operator-crds percona/psmdb-operator-crds --namespace psmdb --take-ownership
-   ```
+# Need help?
 
-2. **Or manually add ownership metadata** (see [Taking Ownership](#taking-ownership-of-existing-crds) section above)
+**Commercial Support**  | **Community Support** |
+:-: | :-: |
+| <br/>Enterprise-grade assistance for your mission-critical database deployments in containers and Kubernetes. Get expert guidance for complex tasks like multi-cloud replication, database migration and building platforms.<br/><br/>  | <br/>Connect with our engineers and fellow users for general questions, troubleshooting, and sharing feedback and ideas.<br/><br/>  | 
+| **[Get Percona Support](https://hubs.ly/Q02ZTH8Q0)** | **[Visit our Forum](https://forums.percona.com/)** |
