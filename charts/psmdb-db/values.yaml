@@ -22,7 +22,7 @@ namespaceOverride: ""
 fullnameOverride: ""
 
 
-crVersion: 1.23.1
+crVersion: 1.24.0
 pause: false
 unmanaged: false
 unsafeFlags:
@@ -60,21 +60,37 @@ upgradeOptions:
 # storageScaling:
 #  enableVolumeScaling: false
 #  enableExternalAutoscaling: false
+#  enableVolumeShrink: false
+#  shrinkOpts:
+#    maxDiskUsagePercent: 80
 #  autoscaling:
 #    enabled: false
 #    triggerThresholdPercent: 80
 #    growthStep: "2Gi"
 #    maxSize: "100Gi"
 
+# vpa:
+#  enabled: false
+#  updateMode: "Off"
+#  controlledValues: RequestsOnly
+#  minAllowed:
+#    cpu: 100m
+#    memory: 256Mi
+#  maxAllowed:
+#    cpu: "8"
+#    memory: 16Gi
+#  stabilizationWindow: 2h
+#  inPlaceResize: true
+
 image:
   repository: percona/percona-server-mongodb
-  tag: 8.0.32-14
+  tag: 8.3.17-5
 
 imagePullPolicy: Always
 # imagePullSecrets: []
 # initImage:
 #   repository: percona/percona-server-mongodb-operator
-#   tag: 1.23.1
+#   tag: 1.24.0
 # initContainerSecurityContext: {}
 # tls:
 #   mode: preferTLS
@@ -93,6 +109,7 @@ secrets: {}
   # encryptionKey: my-cluster-name-mongodb-encryption-key
   # ssl: my-cluster-name-ssl
   # sslInternal: my-cluster-name-ssl-internal
+  # sslPBM: my-cluster-name-pbm
   # keyFile: my-cluster-name-mongodb-keyfile
   # vault: my-cluster-name-vault
   # ldapSecret: my-ldap-secret
@@ -108,11 +125,13 @@ secrets: {}
 #     mountPath: secrets
 #     keyPath: psmdb/operator/namespace/my-cluster-name/users
 #     tokenSecret: my-vault-sync-token-secret
+#     # used when tokenSecret is empty; the Vault role must be bound to this SA and have audience=vault
+#     serviceAccountName: my-vault-sync-sa
 pmm:
   enabled: false
   image:
     repository: percona/pmm-client
-    tag: 3.9.1
+    tag: 3.11.0
   serverHost: monitoring-service
 #  customClusterName: ""
 #  mongodParams: ""
@@ -144,6 +163,13 @@ replsets:
   rs0:
     name: rs0
     size: 3
+    # vpa:
+    #   objectName: my-custom-vpa-for-rs0
+    #   minAllowed:
+    #     memory: 512Mi
+    #   maxAllowed:
+    #     memory: 8Gi
+    #   stabilizationWindow: 4h
     # terminationGracePeriodSeconds: 300
     # externalNodes:
     # - host: 34.124.76.90
@@ -229,6 +255,10 @@ replsets:
     #   periodSeconds: 3
     #   successThreshold: 1
     #   timeoutSeconds: 2
+    # startupProbe:
+    #   failureThreshold: 8640
+    #   periodSeconds: 10
+    #   timeoutSeconds: 10
     # runtimeClassName: image-rc
     # hookScript:
     #   configMapRef:
@@ -333,6 +363,20 @@ replsets:
         resources:
           requests:
             storage: 3Gi
+    # journalStorage:
+    #   persistentVolumeClaim:
+    #     storageClassName: standard
+    #     accessModes: [ "ReadWriteOnce" ]
+    #     resources:
+    #       requests:
+    #         storage: 2Gi
+    # logStorage:
+    #   persistentVolumeClaim:
+    #     storageClassName: standard
+    #     accessModes: [ "ReadWriteOnce" ]
+    #     resources:
+    #       requests:
+    #         storage: 2Gi
     # hostAliases:
     # - ip: "10.10.0.2"
     #   hostnames:
@@ -364,8 +408,18 @@ replsets:
 
     hidden:
       enabled: false
+#      vpa:
+#        objectName: my-custom-vpa-for-hidden
+#        maxAllowed:
+#          memory: 8Gi
 #      podSecurityContext: {}
 #      containerSecurityContext: {}
+#      livenessProbe: {}
+#      readinessProbe: {}
+#      startupProbe:
+#        failureThreshold: 8640
+#        periodSeconds: 10
+#        timeoutSeconds: 10
 #      env:
 #      - name: MY_ENV_VAR
 #        value: "my-value"
@@ -441,6 +495,20 @@ replsets:
           resources:
             requests:
               storage: 3Gi
+#      journalStorage:
+#        persistentVolumeClaim:
+#          storageClassName: standard
+#          accessModes: [ "ReadWriteOnce" ]
+#          resources:
+#            requests:
+#              storage: 2Gi
+#      logStorage:
+#        persistentVolumeClaim:
+#          storageClassName: standard
+#          accessModes: [ "ReadWriteOnce" ]
+#          resources:
+#            requests:
+#              storage: 2Gi
 #      sidecars:
 #      - image: busybox
 #        command: ["/bin/sh"]
@@ -458,8 +526,18 @@ replsets:
 
     nonvoting:
       enabled: false
+      # vpa:
+      #   objectName: my-custom-vpa-for-nonvoting
+      #   maxAllowed:
+      #     memory: 8Gi
       # podSecurityContext: {}
       # containerSecurityContext: {}
+      # livenessProbe: {}
+      # readinessProbe: {}
+      # startupProbe:
+      #   failureThreshold: 8640
+      #   periodSeconds: 10
+      #   timeoutSeconds: 10
       # env:
       # - name: MY_ENV_VAR
       #   value: "my-value"
@@ -527,6 +605,20 @@ replsets:
           resources:
             requests:
               storage: 3Gi
+      # journalStorage:
+      #   persistentVolumeClaim:
+      #     storageClassName: standard
+      #     accessModes: [ "ReadWriteOnce" ]
+      #     resources:
+      #       requests:
+      #         storage: 2Gi
+      # logStorage:
+      #   persistentVolumeClaim:
+      #     storageClassName: standard
+      #     accessModes: [ "ReadWriteOnce" ]
+      #     resources:
+      #       requests:
+      #         storage: 2Gi
       # sidecars:
       # - image: busybox
       #   command: ["/bin/sh"]
@@ -596,6 +688,10 @@ sharding:
 
   configrs:
     size: 3
+    # vpa:
+    #   objectName: my-custom-vpa-for-cfg
+    #   maxAllowed:
+    #     cpu: "4"
     # terminationGracePeriodSeconds: 300
     # externalNodes:
     # - host: 34.124.76.90
@@ -654,6 +750,10 @@ sharding:
     # nodeSelector: {}
     # livenessProbe: {}
     # readinessProbe: {}
+    # startupProbe:
+    #   failureThreshold: 8640
+    #   periodSeconds: 10
+    #   timeoutSeconds: 10
     # runtimeClassName: image-rc
     # hookScript:
     #   configMapRef:
@@ -708,6 +808,20 @@ sharding:
         resources:
           requests:
             storage: 3Gi
+    # journalStorage:
+    #   persistentVolumeClaim:
+    #     storageClassName: standard
+    #     accessModes: [ "ReadWriteOnce" ]
+    #     resources:
+    #       requests:
+    #         storage: 2Gi
+    # logStorage:
+    #   persistentVolumeClaim:
+    #     storageClassName: standard
+    #     accessModes: [ "ReadWriteOnce" ]
+    #     resources:
+    #       requests:
+    #         storage: 2Gi
     # hostAliases:
     # - ip: "10.10.0.2"
     #   hostnames:
@@ -716,6 +830,10 @@ sharding:
 
   mongos:
     size: 3
+    # vpa:
+    #   objectName: my-custom-vpa-for-mongos
+    #   maxAllowed:
+    #     cpu: "4"
     # terminationGracePeriodSeconds: 300
     # configuration: |
     #   systemLog:
@@ -876,7 +994,7 @@ backup:
   enabled: true
   image:
     repository: percona/percona-backup-mongodb
-    tag: 2.15.0
+    tag: 2.17.1
   # startingDeadlineSeconds: 300
   # annotations:
   #   iam.amazonaws.com/role: role-arn
@@ -1096,7 +1214,7 @@ logcollector:
   enabled: true
   image:
     repository: percona/fluentbit
-    tag: 5.1.2-1
+    tag: 5.2.1-1
   #  configuration: |
   #    [SERVICE]
   #        Flush        1
@@ -1137,12 +1255,85 @@ logcollector:
 #  logrotate:
 #    configuration: |
 #      /data/db/logs/mongod.full.log {
-#          hourly
-#          rotate 24
+#         daily
+#         maxsize 500M
+#         rotate 7
+#         missingok
+#         compress
+#         delaycompress
+#         notifempty
+#         copytruncate
+#         sharedscripts
+#         postrotate
+#             export HOME=/tmp
+#             if [ -d /etc/users-secret ]; then
+#                 MONGODB_USER=$(cat /etc/users-secret/MONGODB_CLUSTER_ADMIN_USER_ESCAPED) || exit 1
+#                 MONGODB_PASSWORD=$(cat /etc/users-secret/MONGODB_CLUSTER_ADMIN_PASSWORD_ESCAPED) || exit 1
+#             fi
+#             uri="mongodb://${MONGODB_USER}:${MONGODB_PASSWORD}@${MONGODB_HOST}:${MONGODB_PORT}/admin?directConnection=true"
+#             tls_pem=
+#             tls_allow_invalid=
+#             if [ "${MONGODB_TLS_ENABLED:-false}" = true ]; then
+#                 tls_dir=/etc/mongodb-ssl
+#                 if [ "${MONGODB_TLS_INSECURE:-false}" = true ]; then
+#                     tls_allow_invalid=--tlsAllowInvalidCertificates
+#                 fi
+#                 tls_pem=/tmp/logrotate-mongosh.pem
+#                 umask 077
+#                 cat "$tls_dir/tls.key" "$tls_dir/tls.crt" >"$tls_pem" || exit 1
+#             fi
+#             if ! mongosh "$uri" \
+#                 ${tls_pem:+--tls --tlsAllowInvalidHostnames $tls_allow_invalid --tlsCAFile "$tls_dir/ca.crt" --tlsCertificateKeyFile "$tls_pem"} \
+#                 --eval 'db.adminCommand({ logRotate: 1 })'; then
+#                 echo 'ERROR: failed to rotate mongod.log with mongosh' >&2
+#                 exit 1
+#             fi
+#             LOG_PATH=/data/db/logs/mongod.log MAX_FILE_KIB=512000 MAX_COUNT=7 DAYS=7 \
+#                 bash /opt/percona/logcollector/logrotate/mongodb-log-retention.sh || exit 1
+#         endscript
+#      }
+#      
+#      /data/db/logs/mongos.full.log {
+#         daily
+#         maxsize 500M
+#         rotate 7
+#         missingok
+#         compress
+#         delaycompress
+#         notifempty
+#         copytruncate
+#         sharedscripts
+#         postrotate
+#             export HOME=/tmp
+#             if [ -d /etc/users-secret ]; then
+#                 MONGODB_USER=$(cat /etc/users-secret/MONGODB_CLUSTER_ADMIN_USER_ESCAPED) || exit 1
+#                 MONGODB_PASSWORD=$(cat /etc/users-secret/MONGODB_CLUSTER_ADMIN_PASSWORD_ESCAPED) || exit 1
+#             fi
+#             uri="mongodb://${MONGODB_USER}:${MONGODB_PASSWORD}@${MONGODB_HOST}:${MONGODB_PORT}/admin"
+#             tls_pem=
+#             tls_allow_invalid=
+#             if [ "${MONGODB_TLS_ENABLED:-false}" = true ]; then
+#                 tls_dir=/etc/mongodb-ssl
+#                 if [ "${MONGODB_TLS_INSECURE:-false}" = true ]; then
+#                     tls_allow_invalid=--tlsAllowInvalidCertificates
+#                 fi
+#                 tls_pem=/tmp/logrotate-mongosh.pem
+#                 umask 077
+#                 cat "$tls_dir/tls.key" "$tls_dir/tls.crt" >"$tls_pem" || exit 1
+#             fi
+#             if ! mongosh "$uri" \
+#                 ${tls_pem:+--tls --tlsAllowInvalidHostnames $tls_allow_invalid --tlsCAFile "$tls_dir/ca.crt" --tlsCertificateKeyFile "$tls_pem"} \
+#                 --eval 'db.adminCommand({ logRotate: 1 })'; then
+#                 echo 'ERROR: failed to rotate mongos.log with mongosh' >&2
+#                 exit 1
+#             fi
+#             LOG_PATH=/data/db/logs/mongos.log MAX_FILE_KIB=512000 MAX_COUNT=7 DAYS=7 \
+#                 bash /opt/percona/logcollector/logrotate/mongodb-log-retention.sh || exit 1
+#         endscript
 #      }
 #    extraConfig:
 #      name: logrotate-config
-#    schedule: "0 0 * * *"
+#    schedule: "0 * * * *"
 #    # Add a liveness/readiness probe for the logrotate container.
 #    # When not set, the container has no probes.
 #    livenessProbe:
@@ -1166,8 +1357,8 @@ logcollector:
 # search:
 #   enabled: true
 #   image:
-#     repository: perconalab/percona-search-mongodb
-#     tag: 1.70.1-1
+#     repository: percona/percona-search-mongodb
+#     tag: 1.79.1-4
 #   # imagePullPolicy: Always
 #   size: 1
 #   # configuration is raw mongot YAML merged on top of the operator-generated mongot.conf
@@ -1215,7 +1406,7 @@ clusterSync:
   # name: ""
   # Defaults to the PerconaServerMongoDB created by this chart (<release-fullname>)
   # clusterName: ""
-  image: percona/percona-clustersync-mongodb:0.9.0
+  image: percona/percona-clustersync-mongodb:1.1.1
   # imagePullPolicy: IfNotPresent
   # imagePullSecrets:
   #   - name: my-pull-secret
@@ -1225,6 +1416,17 @@ clusterSync:
   #   paused    - pause an active replication
   #   finalized - stop replication and tear down owned resources
   mode: running
+
+  # Number of PCSM instances. Above 1 they form an active/standby group: one
+  # instance replicates while the others wait on a lease in the target cluster
+  # and take over within seconds if it dies.
+  size: 1
+
+  # Only applied when size > 1. Defaults to maxUnavailable: 1 on the operator
+  # side so a drain cannot evict the whole group at once.
+  podDisruptionBudget: {}
+  #   maxUnavailable: 1
+  #   minAvailable: 1
 
   source:
     # Source MongoDB connection string WITHOUT credentials (mongos or mongod).

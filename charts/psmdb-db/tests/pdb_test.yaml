@@ -1,0 +1,61 @@
+suite: psmdb-db pod disruption budgets
+templates:
+  - templates/cluster.yaml
+tests:
+  - it: renders zero maxUnavailable for every pod disruption budget
+    set:
+      replsets.rs0.podDisruptionBudget.maxUnavailable: 0
+      replsets.rs0.hidden.podDisruptionBudget.maxUnavailable: 0
+      replsets.rs0.nonvoting.podDisruptionBudget.maxUnavailable: 0
+      sharding.configrs.podDisruptionBudget.maxUnavailable: 0
+      sharding.mongos.podDisruptionBudget.maxUnavailable: 0
+    asserts:
+      - equal:
+          path: spec.replsets[0].podDisruptionBudget
+          value:
+            maxUnavailable: 0
+      - equal:
+          path: spec.replsets[0].hidden.podDisruptionBudget
+          value:
+            maxUnavailable: 0
+      - equal:
+          path: spec.replsets[0].nonvoting.podDisruptionBudget
+          value:
+            maxUnavailable: 0
+      - equal:
+          path: spec.sharding.configsvrReplSet.podDisruptionBudget
+          value:
+            maxUnavailable: 0
+      - equal:
+          path: spec.sharding.mongos.podDisruptionBudget
+          value:
+            maxUnavailable: 0
+
+  - it: renders minAvailable over default maxUnavailable
+    set:
+      replsets.rs0.podDisruptionBudget.minAvailable: 1
+      replsets.rs0.hidden.podDisruptionBudget.minAvailable: 0
+      replsets.rs0.nonvoting.podDisruptionBudget.minAvailable: 1
+      sharding.configrs.podDisruptionBudget.minAvailable: 2
+      sharding.mongos.podDisruptionBudget.minAvailable: 1
+    asserts:
+      - equal:
+          path: spec.replsets[0].podDisruptionBudget
+          value:
+            minAvailable: 1
+      - equal:
+          path: spec.replsets[0].hidden.podDisruptionBudget
+          value:
+            minAvailable: 0
+      - equal:
+          path: spec.replsets[0].nonvoting.podDisruptionBudget
+          value:
+            minAvailable: 1
+      - equal:
+          path: spec.sharding.configsvrReplSet.podDisruptionBudget
+          value:
+            minAvailable: 2
+      - equal:
+          path: spec.sharding.mongos.podDisruptionBudget
+          value:
+            minAvailable: 1
