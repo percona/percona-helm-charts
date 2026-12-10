@@ -527,6 +527,25 @@ Consequences:
 | `pmmClient.affinity`                 | Affinity rules for the PMM Client pods                           | `{}`                                                                                           |
 
 
+### Credentials as files
+
+With `secret.usePasswordFiles: true`, the PMM Server container gets its credentials as files instead of environment variables:
+
+- The chart mounts each credential from the Secret that holds it, read-only and in memory, at `/etc/pmm/secrets`, and points PMM Server at each file with its file variable, such as `PMM_ADMIN_PASSWORD_FILE`. `secret.secretKeys` names the keys of the `secret.name` Secret that PMM Server reads. Change them only for a Secret you created: the Secret that the chart creates always uses the defaults. The chart's other components (VictoriaMetrics, PostgreSQL, ClickHouse) read the default key names, which must stay in the Secret.
+- The Secret's keys no longer reach the PMM Server container as environment variables. A Grafana setting that holds a secret, such as the OAuth client secret, goes into `pmmEnv` as a `$__file{}` reference, for example `GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET: $__file{/etc/pmm/oauth/client-secret}`, with its Secret mounted through `extraVolumes` and `extraVolumeMounts`.
+- If your Secret holds Grafana's secret key, for example under `GF_SECURITY_SECRET_KEY`, name that key in `secret.secretKeys.grafanaSecretKeyKey`. Otherwise the key no longer reaches Grafana, which then can't read the data source and contact point secrets it has stored.
+- The chart stops the install or upgrade in these cases:
+    - `pmmEnv` sets a credential as an environment variable.
+    - The Secret lacks a key that `secret.secretKeys` names.
+    - `secret.secretKeys` names another key than the Secret that the chart creates (`secret.create: true`) uses, or names a key for Grafana's secret key, which that Secret doesn't hold.
+    - The Secret has a `GF_SECURITY_SECRET_KEY` key and `secret.secretKeys.grafanaSecretKeyKey` is empty.
+    - A Secret you created holds other keys that reached PMM Server as environment variables, such as `GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET`. The message lists them. Set each one in `pmmEnv`, a secret as a `$__file{}` reference, or remove it from the Secret if PMM Server doesn't need it. The chart's own Secret can hold the OAuth client secret (`secret.GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET`): the chart refuses it the same way until `pmmEnv` passes it as a file reference.
+    - `image.tag` is a PMM Server version before 3.12.0.
+
+  The checks of a Secret you created need access to the cluster, so `helm template` and `offlineRender.enabled` skip them.
+
+PMM Server reads the files when it starts. Restart it after you change a credential: `kubectl rollout restart statefulset <name>`.
+
 ### PMM secrets
 
 | Name                  | Description                                                                                                                                                                        | Value        |
@@ -537,6 +556,14 @@ Consequences:
 | `secret.requireExisting` | Fail the render when `secret.create` is false and the Secret is not in the cluster. Set to `false` for offline renders (`helm template`, `helm lint`, policy scans in CI), where `lookup` cannot reach a cluster; the two PostgreSQL credential Secrets derived from it are then left out of the render. | `true`       |
 | `offlineRender.enabled` | Render without reading the cluster, so the output of `helm template` is complete, identical on every render and safe to apply: for Argo CD and other `helm template` consumers. Unlike `secret.requireExisting=false`, which only lets lint and scans through, this renders something you can apply. See "Deploying with Argo CD". | `false` |
 | `secret.pmm_password` | Initial PMM password - it changes only on the first deployment, ignored if PMM was already provisioned. Only used when secret.create is true; with a manually created secret the PMM_ADMIN_PASSWORD key is required instead. | `""`         |
+| `secret.usePasswordFiles` | Give PMM Server its credentials as files mounted from the Secrets that hold them instead of environment variables. Needs PMM Server 3.12.0 or later. See "Credentials as files". | `false` |
+| `secret.secretKeys.adminPasswordKey` | Key that holds the PMM admin password. Read only with `secret.usePasswordFiles`. | `PMM_ADMIN_PASSWORD` |
+| `secret.secretKeys.grafanaSecretKeyKey` | Key that holds Grafana's secret key. Read only with `secret.usePasswordFiles`. Empty: the chart doesn't supply it. | `""` |
+| `secret.secretKeys.postgresPasswordKey` | Key that holds the password of PMM Server's PostgreSQL user. Read only with `secret.usePasswordFiles`, and not with `offlineRender.enabled`. | `PG_PASSWORD` |
+| `secret.secretKeys.grafanaDbPasswordKey` | Key that holds the password of Grafana's PostgreSQL user. Read only with `secret.usePasswordFiles`, and not with `offlineRender.enabled`. | `GF_PASSWORD` |
+| `secret.secretKeys.clickhousePasswordKey` | Key that holds the ClickHouse password. Read only with `secret.usePasswordFiles`. | `PMM_CLICKHOUSE_PASSWORD` |
+| `secret.secretKeys.clickhouseDatasourcePasswordKey` | Key that holds the password of the read-only ClickHouse user of the Grafana data source. Read only with `secret.usePasswordFiles` and `offlineRender.enabled`. | `PMM_CLICKHOUSE_DATASOURCE_PASSWORD` |
+| `secret.secretKeys.vmPasswordKey` | Key that holds the VictoriaMetrics password. Read only with `secret.usePasswordFiles`. | `PMM_HA_VM_PASSWORD` |
 | `certs`               | Optional certificates, if not provided PMM would use generated self-signed certificates,                                                                                           | `{}`         |
 
 
@@ -948,7 +975,8 @@ Things to know:
 - Every key of a `pmm-secret` you created yourself is exposed to the PMM Server container as an
   environment variable (`envFrom`), on top of the keys the chart maps explicitly. That is how
   Grafana settings such as `GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET` reach Grafana - and also why the
-  Secret should hold nothing PMM does not need.
+  Secret should hold nothing PMM does not need. With `secret.usePasswordFiles` the keys are not
+  exposed this way: see "Credentials as files".
 - Helm stores every rendered manifest in its release Secrets, so `helm get manifest` and read
   access to `sh.helm.release.v1.*` Secrets reveal the chart-created Secrets above, including the
   vmauth users file. Treat access to the release namespace's Secrets as access to PMM.

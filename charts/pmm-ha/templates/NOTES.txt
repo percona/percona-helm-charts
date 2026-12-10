@@ -28,12 +28,12 @@ Get the application URL:
 {{- end }}
 
 Get password for the "admin" user:
-  export ADMIN_PASS=$(kubectl get secret pmm-secret --namespace {{ .Release.Namespace }} -o jsonpath='{.data.PMM_ADMIN_PASSWORD}' | base64 --decode)
+  export ADMIN_PASS=$(kubectl get secret {{ .Values.secret.name }} --namespace {{ .Release.Namespace }} -o jsonpath='{.data.PMM_ADMIN_PASSWORD}' | base64 --decode)
   echo $ADMIN_PASS
 
 Get ClickHouse credentials:
-  export CH_USER=$(kubectl get secret pmm-secret --namespace {{ .Release.Namespace }} -o jsonpath='{.data.PMM_CLICKHOUSE_USER}' | base64 --decode)
-  export CH_PASS=$(kubectl get secret pmm-secret --namespace {{ .Release.Namespace }} -o jsonpath='{.data.PMM_CLICKHOUSE_PASSWORD}' | base64 --decode)
+  export CH_USER=$(kubectl get secret {{ .Values.secret.name }} --namespace {{ .Release.Namespace }} -o jsonpath='{.data.PMM_CLICKHOUSE_USER}' | base64 --decode)
+  export CH_PASS=$(kubectl get secret {{ .Values.secret.name }} --namespace {{ .Release.Namespace }} -o jsonpath='{.data.PMM_CLICKHOUSE_PASSWORD}' | base64 --decode)
   echo "ClickHouse User: $CH_USER"
   echo "ClickHouse Password: $CH_PASS"
 
@@ -48,8 +48,8 @@ Get PostgreSQL credentials:
   echo "PostgreSQL Grafana Password: $GF_PASS"
   
 Get VictoriaMetrics credentials:
-  export VM_USER=$(kubectl get secret pmm-secret --namespace {{ .Release.Namespace }} -o jsonpath='{.data.PMM_HA_VM_USERNAME}' | base64 --decode)
-  export VM_PASS=$(kubectl get secret pmm-secret --namespace {{ .Release.Namespace }} -o jsonpath='{.data.PMM_HA_VM_PASSWORD}' | base64 --decode)
+  export VM_USER=$(kubectl get secret {{ .Values.secret.name }} --namespace {{ .Release.Namespace }} -o jsonpath='{.data.PMM_HA_VM_USERNAME}' | base64 --decode)
+  export VM_PASS=$(kubectl get secret {{ .Values.secret.name }} --namespace {{ .Release.Namespace }} -o jsonpath='{.data.PMM_HA_VM_PASSWORD}' | base64 --decode)
   echo "VictoriaMetrics User: $VM_USER"
   echo "VictoriaMetrics Password: $VM_PASS"
 
@@ -58,4 +58,9 @@ Node exporter source: {{ include "pmm.nodeExporter.mode" . }}
   Scraping OpenShift's node-exporter in openshift-monitoring.
 {{- else if ne (include "pmm.nodeExporter.bundledEnabled" .) "true" }}
   WARNING: nodeExporter.mode=internal but prometheus-node-exporter.enabled=false - no node metrics will be collected.
+{{- end }}
+{{- if .Values.secret.usePasswordFiles }}
+
+PMM Server reads its credentials from files (secret.usePasswordFiles). It reads them when it starts, so restart it after you change one:
+  kubectl rollout restart statefulset {{ include "pmm.fullname" . }} --namespace {{ .Release.Namespace }}
 {{- end }}

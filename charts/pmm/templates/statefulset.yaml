@@ -1,3 +1,5 @@
+{{- include "pmm.secretKeys.validate" . -}}
+{{- include "pmm.passwordFiles.validate" . -}}
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
@@ -252,7 +254,7 @@ spec:
             - configMapRef:
                 name: {{ include "pmm.fullname" . }}
                 optional: true
-            {{ if and (not .Values.secret.create) .Values.secret.name }}
+            {{ if and (not .Values.secret.create) .Values.secret.name (not .Values.secret.usePasswordFiles) }}
             - secretRef:
                  name: {{ .Values.secret.name }}
             {{ end }}
@@ -261,14 +263,22 @@ spec:
               valueFrom:
                 fieldRef:
                   fieldPath: metadata.annotations['app.kubernetes.io/managed-by']
-            {{ if .Values.secret.name }}
+            {{- if .Values.secret.usePasswordFiles }}
+            {{- if .Values.secret.name }}
+            {{- $catalog := include "pmm.passwordFiles.catalog" . | fromYaml }}
+            {{- range $file, $key := include "pmm.passwordFiles.keys" . | fromYaml }}
+            - name: {{ (get $catalog $file).fileVar }}
+              value: {{ include "pmm.passwordFiles.dir" $ }}/{{ $file }}
+            {{- end }}
+            {{- end }}
+            {{- else if .Values.secret.name }}
             - name: GF_SECURITY_ADMIN_PASSWORD
               valueFrom:
                 secretKeyRef:
                   name: {{ .Values.secret.name }}
-                  key: PMM_ADMIN_PASSWORD
+                  key: {{ include "pmm.secretKeys.admin" . | toYaml }}
                   optional: true
-            {{ end }}
+            {{- end }}
           ports:
             - name: http
               containerPort: 8080
@@ -301,6 +311,16 @@ spec:
             - name: annotations
               mountPath: "/var/run/pmm/annotations"
               readOnly: true
+            {{- if .Values.secret.usePasswordFiles }}
+            # PMM Server links its credentials here; the volume is in memory, so they never reach the node's disk.
+            - name: pmm-run
+              mountPath: /run/pmm
+            {{- if .Values.secret.name }}
+            - name: pmm-secrets
+              mountPath: {{ include "pmm.passwordFiles.dir" . }}
+              readOnly: true
+            {{- end }}
+            {{- end }}
             {{- if .Values.certs.name }}
             - name: {{ .Values.certs.name }}
               mountPath: /srv/nginx
@@ -310,6 +330,23 @@ spec:
             {{- toYaml .Values.extraVolumeMounts | nindent 12 }}
             {{- end }}
       volumes:
+        {{- if .Values.secret.usePasswordFiles }}
+        - name: pmm-run
+          emptyDir:
+            medium: Memory
+        {{- if .Values.secret.name }}
+        # Readable by the pod's group; no subPath, which would stop updates.
+        - name: pmm-secrets
+          secret:
+            secretName: {{ .Values.secret.name }}
+            defaultMode: 0440
+            items:
+              {{- range $file, $key := include "pmm.passwordFiles.keys" . | fromYaml }}
+              - key: {{ $key | toYaml }}
+                path: {{ $file }}
+              {{- end }}
+        {{- end }}
+        {{- end }}
         - name: annotations
           projected:
             sources:

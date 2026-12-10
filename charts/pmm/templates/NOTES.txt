@@ -27,6 +27,18 @@ Get the application URL:
   kubectl --namespace {{ .Release.Namespace }} port-forward $POD_NAME 8080:$CONTAINER_PORT
 {{- end }}
 
+{{- if and .Values.secret.name (include "pmm.secretKeys.admin" .) }}
+
 Get password for the "admin" user:
-  export ADMIN_PASS=$(kubectl get secret pmm-secret --namespace {{ .Release.Namespace }} -o jsonpath='{.data.PMM_ADMIN_PASSWORD}' | base64 --decode)
+  export ADMIN_PASS=$(kubectl get secret {{ .Values.secret.name }} --namespace {{ include "pmm.namespace" . }} -o jsonpath='{.data.{{ include "pmm.secretKeys.admin" . | replace "." "\\." }}}' | base64 --decode)
   echo $ADMIN_PASS
+{{- end }}
+{{- if .Values.secret.usePasswordFiles }}
+
+PMM Server reads its credentials from files (secret.usePasswordFiles). It reads them when it starts, so restart it after you change one:
+{{- if eq .Values.upgrade.strategy "recreate" }}
+  kubectl delete pod {{ include "pmm.fullname" . }}-0 --namespace {{ include "pmm.namespace" . }}
+{{- else }}
+  kubectl rollout restart statefulset {{ include "pmm.fullname" . }} --namespace {{ include "pmm.namespace" . }}
+{{- end }}
+{{- end }}
