@@ -497,6 +497,25 @@ See the [log rotation documentation](https://docs.percona.com/percona-operator-f
 Specify parameters using `--set key=value[,key=value]` argument to `helm install`
 Notice that you can use multiple replica sets only with sharding enabled.
 
+## Upgrading the Chart
+
+Upgrade the CRDs and the operator **before** upgrading the database cluster. See [Upgrading the chart](https://github.com/percona/percona-helm-charts/tree/main/charts/psmdb-operator#upgrading-the-chart) in the operator chart README.
+
+Then upgrade the database chart:
+
+```sh
+helm repo update
+helm upgrade my-db percona/psmdb-db --version 1.24.0 --namespace my-namespace -f my-values.yaml
+```
+
+Upgrading the chart updates `crVersion` and the default component images (`image.tag`, `backup.image.tag`, `pmm.image.tag`, etc.) to the versions that ship with the new release. The operator then rolls the cluster Pods according to `updateStrategy`.
+
+> **Note:** Avoid `--reuse-values`: it keeps the `crVersion` and image tags from the previous release. Pass your custom values with `-f` (or `--set`) instead, or use `--reset-then-reuse-values` (Helm 3.14.0+).
+
+To upgrade only the Percona Server for MongoDB version without upgrading the chart, set `image.tag`, or let the operator pick it from the version service with `upgradeOptions.apply` (for example, `recommended` or `latest`).
+
+See the [Upgrade documentation](https://docs.percona.com/percona-operator-for-mongodb/update.html) for details.
+
 ## Examples
 
 ### Deploy a replica set with disabled backups and no mongos pods
