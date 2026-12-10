@@ -250,12 +250,19 @@ Mount path of the credential files the chart supplies with secret.usePasswordFil
 {{- end -}}
 
 {{/*
-Fails on a secret.secretKeys.adminPasswordKey that renames the key of a Secret whose keys all become environment
-variables.
+Fails on a secret.secretKeys.adminPasswordKey that can't work: an empty one, and one that renames the key of a Secret
+whose keys all become environment variables.
 */}}
 {{- define "pmm.secretKeys.validate" -}}
 {{- $key := include "pmm.secretKeys.admin" . -}}
-{{- if and (not .Values.secret.create) .Values.secret.name (not .Values.secret.usePasswordFiles) (ne $key "PMM_ADMIN_PASSWORD") -}}
+{{- if .Values.secret.create -}}
+{{- if not $key -}}
+{{- fail "secret.secretKeys.adminPasswordKey is empty, but secret.create is true. Name the key that holds the admin password." -}}
+{{- end -}}
+{{- else if and .Values.secret.name (not .Values.secret.usePasswordFiles) (ne $key "PMM_ADMIN_PASSWORD") -}}
+{{- if not $key -}}
+{{- fail (printf "secret.secretKeys.adminPasswordKey is empty, but PMM Server reads the admin password from Secret %s. Set it to PMM_ADMIN_PASSWORD." .Values.secret.name) -}}
+{{- end -}}
 {{- fail (printf "secret.secretKeys.adminPasswordKey is %s, but every key of Secret %s reaches PMM Server as an environment variable, and PMM Server writes a variable it doesn't know to its log, value included. Keep the admin password under PMM_ADMIN_PASSWORD, or set secret.usePasswordFiles to true, which mounts the key as a file." $key .Values.secret.name) -}}
 {{- end -}}
 {{- end -}}
@@ -306,9 +313,6 @@ Fails on settings that can't work with secret.usePasswordFiles.
 {{- $name := (get $catalog $file).secretKey -}}
 {{- fail (printf "secret.secretKeys.%s is %s, but the Secret the chart creates holds only the admin password. Create the Secret yourself and set secret.create to false, or leave secret.secretKeys.%s empty." $name $key $name) -}}
 {{- end -}}
-{{- end -}}
-{{- if not (hasKey $mounted "admin-password") -}}
-{{- fail "secret.secretKeys.adminPasswordKey is empty, but secret.create is true. Name the key that holds the admin password." -}}
 {{- end -}}
 {{- /* A render that can't read the cluster, such as helm template, sees no StatefulSet and skips this check. */ -}}
 {{- $statefulSet := lookup "apps/v1" "StatefulSet" (include "pmm.namespace" .) (include "pmm.fullname" .) -}}

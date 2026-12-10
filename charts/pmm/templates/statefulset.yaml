@@ -1,5 +1,5 @@
-{{- include "pmm.passwordFiles.validate" . -}}
 {{- include "pmm.secretKeys.validate" . -}}
+{{- include "pmm.passwordFiles.validate" . -}}
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
