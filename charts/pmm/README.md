@@ -79,6 +79,7 @@ It removes all of the resources associated with the last release of the chart as
 With `secret.usePasswordFiles: true`, PMM Server gets its credentials as files instead of environment variables:
 
 - The chart mounts the keys that `secret.secretKeys` names from the `secret.name` Secret, read-only and in memory, at `/etc/pmm/secrets`, and points PMM Server at each file with its file variable, such as `PMM_ADMIN_PASSWORD_FILE`.
+- The files have mode 0440, so only root and the pod's group can read them. Keep `podSecurityContext.fsGroup` set, as it is by default, or run the container with group 0. Without either, PMM Server exits with `permission denied` on the first file and the pod doesn't start. On OpenShift the cluster sets the group.
 - The Secret's keys no longer reach the container as environment variables. A Grafana setting that holds a secret, such as the OAuth client secret, goes into `pmmEnv` as a `$__file{}` reference, with its Secret mounted through `extraVolumes` and `extraVolumeMounts`:
 
   ```yaml
