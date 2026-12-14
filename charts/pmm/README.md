@@ -64,12 +64,12 @@ It removes all of the resources associated with the last release of the chart as
 | `secret.pmm_password` | Initial PMM password - it changes only on the first deployment, ignored if PMM was already provisioned and just restarted. If PMM admin password is not set, it will be generated. | `""`         |
 | `secret.usePasswordFiles` | Give PMM Server its credentials as files mounted from the Secret instead of environment variables. Needs PMM Server 3.11.0 or later. See "Credentials as files". | `false` |
 | `secret.secretKeys.adminPasswordKey` | Key in the Secret that holds the PMM admin password. A Secret you created (`secret.create: false`) needs `secret.usePasswordFiles` for any other key than the default: as an environment variable, PMM Server would write it to its log. | `PMM_ADMIN_PASSWORD` |
-| `secret.secretKeys.grafanaSecretKeyKey` | Key in the Secret that holds Grafana's secret key, read only with `secret.usePasswordFiles`. Empty: the chart doesn't supply it. | `""` |
-| `secret.secretKeys.postgresPasswordKey` | Key in the Secret that holds the password of PMM Server's PostgreSQL user, read only with `secret.usePasswordFiles`. Only for an external PostgreSQL. Empty: the chart doesn't supply it. | `""` |
-| `secret.secretKeys.grafanaDbPasswordKey` | Key in the Secret that holds the password of Grafana's PostgreSQL user, read only with `secret.usePasswordFiles`. Only for an external PostgreSQL. Empty: the chart doesn't supply it. | `""` |
-| `secret.secretKeys.clickhousePasswordKey` | Key in the Secret that holds the password of PMM Server's ClickHouse user, read only with `secret.usePasswordFiles`. Only for an external ClickHouse. Empty: the chart doesn't supply it. | `""` |
-| `secret.secretKeys.clickhouseDatasourcePasswordKey` | Key in the Secret that holds the password of the read-only ClickHouse user of the Query Analytics data source, read only with `secret.usePasswordFiles`. Only for an external ClickHouse. Empty: the chart doesn't supply it. | `""` |
-| `secret.secretKeys.vmPasswordKey` | Key in the Secret that holds the password of an external VictoriaMetrics, whose `pmmEnv.PMM_VM_URL` then has the username but no password. Read only with `secret.usePasswordFiles`; needs PMM Server 3.12.0 or later. Empty: the chart doesn't supply it. | `""` |
+| `secret.secretKeys.grafanaSecretKeyKey` | Key in the Secret that holds Grafana's secret key. Set it only with `secret.usePasswordFiles`. When empty, the chart mounts no file for Grafana's secret key. | `""` |
+| `secret.secretKeys.postgresPasswordKey` | Key in the Secret that holds the password of PMM Server's PostgreSQL user. Set it only with an external PostgreSQL and `secret.usePasswordFiles`. When empty, the chart mounts no file for this password. | `""` |
+| `secret.secretKeys.grafanaDbPasswordKey` | Key in the Secret that holds the password of Grafana's PostgreSQL user. Set it only with an external PostgreSQL and `secret.usePasswordFiles`. When empty, the chart mounts no file for this password. | `""` |
+| `secret.secretKeys.clickhousePasswordKey` | Key in the Secret that holds the password of PMM Server's ClickHouse user. Set it only with an external ClickHouse and `secret.usePasswordFiles`. When empty, the chart mounts no file for this password. | `""` |
+| `secret.secretKeys.clickhouseDatasourcePasswordKey` | Key in the Secret that holds the password of the read-only ClickHouse user of the Query Analytics data source. Set it only with an external ClickHouse and `secret.usePasswordFiles`. When empty, the chart mounts no file for this password. | `""` |
+| `secret.secretKeys.vmPasswordKey` | Key in the Secret that holds the password of an external VictoriaMetrics, whose `pmmEnv.PMM_VM_URL` then has the username but no password. Set it only with `secret.usePasswordFiles` and PMM Server 3.12.0 or later. When empty, the chart mounts no file for this password. | `""` |
 | `certs`               | Optional certificates, if not provided PMM would use generated self-signed certificates,                                                                                           | `{}`         |
 
 `helm upgrade` keeps the Secret that the chart creates. If an upgrade with an earlier chart version deleted it, set `secret.pmm_password` to the current admin password to have the chart create it again: the chart never fills it with a new random password. The same applies when you change `secret.secretKeys.adminPasswordKey` on an existing release: the chart doesn't move the password to the new key, so it stops the upgrade unless `secret.pmm_password` is set.
@@ -99,6 +99,8 @@ With `secret.usePasswordFiles: true`, PMM Server gets its credentials as files i
       mountPath: /etc/pmm/oauth
       readOnly: true
   ```
+
+  The `pmm-config` entries repeat the chart's defaults: a list you set replaces the default list.
 
 - With `secret.create: false` and an empty `secret.name` the chart mounts nothing. Use this when the files reach the pod another way, such as the Vault Agent Injector, the CyberArk Secrets Provider or a CSI volume, and name each file in `pmmEnv`, for example `PMM_ADMIN_PASSWORD_FILE: /vault/secrets/admin-password`.
 - If your Secret holds Grafana's secret key, for example under `GF_SECURITY_SECRET_KEY`, name that key in `secret.secretKeys.grafanaSecretKeyKey`. Otherwise the key no longer reaches Grafana, which then can't read the data source and contact point secrets it has stored.
@@ -132,7 +134,11 @@ With `secret.usePasswordFiles: true`, PMM Server gets its credentials as files i
 
   The checks of a Secret you created need access to the cluster, so `helm template` skips them.
 
-PMM Server reads the files when it starts. Restart it after you change a credential: `kubectl rollout restart statefulset <name>`.
+  The chart compares `image.tag` only when it starts with a version number, such as `3.11.0` or `3.11`. It can't check any other tag, such as `3`, `latest` or one of your own: make sure that image is PMM Server 3.11.0 or later, or 3.12.0 or later with `secret.secretKeys.vmPasswordKey`.
+
+PMM Server reads the files when it starts. Restart it after you change a credential: `kubectl rollout restart statefulset <name>`. With `upgrade.strategy: recreate` a rollout restart doesn't replace the pod, so delete it instead: `kubectl delete pod <name>-0`.
+
+Switching to files doesn't change the credentials or remove the copies made while they were environment variables. To retire those, change the credentials after you switch.
 
 
 ### PMM encryption key

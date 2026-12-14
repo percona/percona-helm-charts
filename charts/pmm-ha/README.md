@@ -533,7 +533,8 @@ Consequences:
 
 With `secret.usePasswordFiles: true`, the PMM Server container gets its credentials as files instead of environment variables:
 
-- The chart mounts each credential from the Secret that holds it, read-only and in memory, at `/etc/pmm/secrets`, and points PMM Server at each file with its file variable, such as `PMM_ADMIN_PASSWORD_FILE`. `secret.secretKeys` names the keys of the `secret.name` Secret that PMM Server reads. Change them only for a Secret you created: the Secret that the chart creates always uses the defaults. The chart's other components (VictoriaMetrics, PostgreSQL, ClickHouse) read the default key names, which must stay in the Secret.
+- The chart mounts each credential from the Secret that holds it, read-only and in memory, at `/etc/pmm/secrets`, and points PMM Server at each file with its file variable, such as `PMM_ADMIN_PASSWORD_FILE`. `secret.secretKeys` names the keys of the `secret.name` Secret that PMM Server reads. Change them only for a Secret you created: the Secret that the chart creates always uses the defaults. The chart's other components read the default key names: VictoriaMetrics, PostgreSQL, ClickHouse and, with `pg-db.pmm.enabled`, the Job that creates the PMM token for PostgreSQL monitoring, which signs in with `PMM_ADMIN_PASSWORD`. Keep those keys in the Secret, and give a key you rename the same value as its default key: otherwise PMM Server and the other component use different passwords.
+- The files have mode 0440, so only root and the pod's group can read them. PMM Server runs with group 0 unless you set `podSecurityContext.runAsGroup`. If you set another group there, keep `podSecurityContext.fsGroup` set, as it is by default: without it, PMM Server can't read the files and the pod doesn't start. On OpenShift the cluster sets the group.
 - The Secret's keys no longer reach the PMM Server container as environment variables. A Grafana setting that holds a secret, such as the OAuth client secret, goes into `pmmEnv` as a `$__file{}` reference, for example `GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET: $__file{/etc/pmm/oauth/client-secret}`, with its Secret mounted through `extraVolumes` and `extraVolumeMounts`.
 - If your Secret holds Grafana's secret key, for example under `GF_SECURITY_SECRET_KEY`, name that key in `secret.secretKeys.grafanaSecretKeyKey`. Otherwise the key no longer reaches Grafana, which then can't read the data source and contact point secrets it has stored.
 - The chart stops the install or upgrade in these cases:
@@ -546,7 +547,11 @@ With `secret.usePasswordFiles: true`, the PMM Server container gets its credenti
 
   The checks of a Secret you created need access to the cluster, so `helm template` and `offlineRender.enabled` skip them.
 
+  The chart compares `image.tag` only when it starts with a version number, such as `3.12.0` or `3.12`. It can't check any other tag, such as `3`, `latest` or one of your own: make sure that image is PMM Server 3.12.0 or later. An earlier version starts and reports ready, but its requests to VictoriaMetrics fail with 401.
+
 PMM Server reads the files when it starts. Restart it after you change a credential: `kubectl rollout restart statefulset <name>`.
+
+Switching to files doesn't change the credentials or remove the copies made while they were environment variables. To retire those, change the credentials after you switch.
 
 ### PMM secrets
 
@@ -560,7 +565,7 @@ PMM Server reads the files when it starts. Restart it after you change a credent
 | `secret.pmm_password` | Initial PMM password - it changes only on the first deployment, ignored if PMM was already provisioned. Only used when secret.create is true; with a manually created secret the PMM_ADMIN_PASSWORD key is required instead. | `""`         |
 | `secret.usePasswordFiles` | Give PMM Server its credentials as files mounted from the Secrets that hold them instead of environment variables. Needs PMM Server 3.12.0 or later. See "Credentials as files". | `false` |
 | `secret.secretKeys.adminPasswordKey` | Key that holds the PMM admin password. Read only with `secret.usePasswordFiles`. | `PMM_ADMIN_PASSWORD` |
-| `secret.secretKeys.grafanaSecretKeyKey` | Key that holds Grafana's secret key. Read only with `secret.usePasswordFiles`. Empty: the chart doesn't supply it. | `""` |
+| `secret.secretKeys.grafanaSecretKeyKey` | Key that holds Grafana's secret key. Set it only with `secret.usePasswordFiles`. When empty, the chart mounts no file for Grafana's secret key. | `""` |
 | `secret.secretKeys.postgresPasswordKey` | Key that holds the password of PMM Server's PostgreSQL user. Read only with `secret.usePasswordFiles`, and not with `offlineRender.enabled`. | `PG_PASSWORD` |
 | `secret.secretKeys.grafanaDbPasswordKey` | Key that holds the password of Grafana's PostgreSQL user. Read only with `secret.usePasswordFiles`, and not with `offlineRender.enabled`. | `GF_PASSWORD` |
 | `secret.secretKeys.clickhousePasswordKey` | Key that holds the ClickHouse password. Read only with `secret.usePasswordFiles`. | `PMM_CLICKHOUSE_PASSWORD` |

@@ -276,13 +276,14 @@ secret:
   ##
   usePasswordFiles: false
   ## Keys of the `secret.name` Secret that PMM Server reads with `secret.usePasswordFiles`. The chart's other
-  ## components (VictoriaMetrics, PostgreSQL, ClickHouse) read the default key names, which must stay in the Secret.
+  ## components (VictoriaMetrics, PostgreSQL, ClickHouse, the PostgreSQL monitoring token Job) read the default key
+  ## names: keep those keys in the Secret, and give a key you rename the same value as its default key.
   ##
   secretKeys:
     ## @param secret.secretKeys.adminPasswordKey Key that holds the PMM admin password. Read only with `secret.usePasswordFiles`.
     ##
     adminPasswordKey: PMM_ADMIN_PASSWORD
-    ## @param secret.secretKeys.grafanaSecretKeyKey Key that holds Grafana's secret key. Read only with `secret.usePasswordFiles`. Empty: the chart doesn't supply it.
+    ## @param secret.secretKeys.grafanaSecretKeyKey Key that holds Grafana's secret key. Set it only with `secret.usePasswordFiles`. When empty, the chart mounts no file for Grafana's secret key.
     ##
     grafanaSecretKeyKey: ""
     ## @param secret.secretKeys.postgresPasswordKey Key that holds the password of PMM Server's PostgreSQL user. Read only with `secret.usePasswordFiles`, and not with `offlineRender.enabled`.

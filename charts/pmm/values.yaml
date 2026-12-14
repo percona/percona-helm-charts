@@ -104,25 +104,25 @@ secret:
     ## @param secret.secretKeys.adminPasswordKey Key in the Secret that holds the PMM admin password. A Secret you created (`secret.create: false`) needs `secret.usePasswordFiles` for any other key than the default: as an environment variable, PMM Server would write it to its log.
     ##
     adminPasswordKey: PMM_ADMIN_PASSWORD
-    ## @param secret.secretKeys.grafanaSecretKeyKey Key in the Secret that holds Grafana's secret key, read only with `secret.usePasswordFiles`. Empty: the chart doesn't supply it.
+    ## @param secret.secretKeys.grafanaSecretKeyKey Key in the Secret that holds Grafana's secret key. Set it only with `secret.usePasswordFiles`. When empty, the chart mounts no file for Grafana's secret key.
     ##
     grafanaSecretKeyKey: ""
     ## Only for an external PostgreSQL or ClickHouse: PMM Server doesn't apply these passwords to the built-in
     ## databases, where a ClickHouse password other than the default breaks Query Analytics.
     ##
-    ## @param secret.secretKeys.postgresPasswordKey Key in the Secret that holds the password of PMM Server's PostgreSQL user, read only with `secret.usePasswordFiles`. Empty: the chart doesn't supply it.
+    ## @param secret.secretKeys.postgresPasswordKey Key in the Secret that holds the password of PMM Server's PostgreSQL user. Set it only with an external PostgreSQL and `secret.usePasswordFiles`. When empty, the chart mounts no file for this password.
     ##
     postgresPasswordKey: ""
-    ## @param secret.secretKeys.grafanaDbPasswordKey Key in the Secret that holds the password of Grafana's PostgreSQL user, read only with `secret.usePasswordFiles`. Empty: the chart doesn't supply it.
+    ## @param secret.secretKeys.grafanaDbPasswordKey Key in the Secret that holds the password of Grafana's PostgreSQL user. Set it only with an external PostgreSQL and `secret.usePasswordFiles`. When empty, the chart mounts no file for this password.
     ##
     grafanaDbPasswordKey: ""
-    ## @param secret.secretKeys.clickhousePasswordKey Key in the Secret that holds the password of PMM Server's ClickHouse user, read only with `secret.usePasswordFiles`. Empty: the chart doesn't supply it.
+    ## @param secret.secretKeys.clickhousePasswordKey Key in the Secret that holds the password of PMM Server's ClickHouse user. Set it only with an external ClickHouse and `secret.usePasswordFiles`. When empty, the chart mounts no file for this password.
     ##
     clickhousePasswordKey: ""
-    ## @param secret.secretKeys.clickhouseDatasourcePasswordKey Key in the Secret that holds the password of the read-only ClickHouse user of the Query Analytics data source, read only with `secret.usePasswordFiles`. Empty: the chart doesn't supply it.
+    ## @param secret.secretKeys.clickhouseDatasourcePasswordKey Key in the Secret that holds the password of the read-only ClickHouse user of the Query Analytics data source. Set it only with an external ClickHouse and `secret.usePasswordFiles`. When empty, the chart mounts no file for this password.
     ##
     clickhouseDatasourcePasswordKey: ""
-    ## @param secret.secretKeys.vmPasswordKey Key in the Secret that holds the password of an external VictoriaMetrics, whose `pmmEnv.PMM_VM_URL` then has the username but no password. Read only with `secret.usePasswordFiles`; needs PMM Server 3.12.0 or later. Empty: the chart doesn't supply it.
+    ## @param secret.secretKeys.vmPasswordKey Key in the Secret that holds the password of an external VictoriaMetrics, whose `pmmEnv.PMM_VM_URL` then has the username but no password. Set it only with `secret.usePasswordFiles` and PMM Server 3.12.0 or later. When empty, the chart mounts no file for this password.
     ##
     vmPasswordKey: ""
   ##
