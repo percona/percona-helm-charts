@@ -7,7 +7,7 @@ Useful links:
 
 ## Pre-requisites
 * Kubernetes 1.32+
-* Helm v3 (Helm 3.17.0+ if you want to use `--take-ownership`)
+* Helm v3 or v4 (Helm 3.17.0+ if you want to use `--take-ownership`)
 * Permissions to create cluster-scoped resources (`CustomResourceDefinition`)
 
 ## Custom Resource Definitions
@@ -30,8 +30,15 @@ Install the CRD chart first, then the operator:
 ```sh
 helm repo add percona https://percona.github.io/percona-helm-charts/
 helm install psmdb-operator-crds percona/psmdb-operator-crds --version 1.24.0 --namespace psmdb --create-namespace
-helm install psmdb-operator percona/psmdb-operator --version 1.24.0 --namespace psmdb
+helm install psmdb-operator percona/psmdb-operator --version 1.24.0 --namespace psmdb --skip-crds
 ```
+
+> **Warning:** Always pass `--skip-crds` when installing the operator chart while this chart manages the CRDs. Unlike Helm 3, Helm 4 applies the operator chart's `crds/` directory with server-side apply on `helm install` (and on the first `helm upgrade --install`) even when the CRDs already exist:
+>
+> * **If this chart was installed with Helm 4:** both use the same field manager, so Helm overwrites the live CRDs without an error. This removes the Helm ownership metadata and `helm.sh/resource-policy: keep` annotation from the live CRDs (the next `helm upgrade` of this chart restores them). Installing an **older** operator chart — for example in another namespace — silently replaces the CRDs with its older version; Kubernetes then drops newer fields from your custom resources on their next update, and clusters using those fields can go to the `error` state.
+> * **If this chart was installed with Helm 3 (or with `--server-side=false`):** `helm install` with Helm 4 fails with field conflicts when the CRD versions differ.
+>
+> `helm upgrade` on an existing operator release doesn't apply `crds/`, so `--skip-crds` is needed only when installing a new release (`helm install` or the first `helm upgrade --install`). It works with Helm 3 too.
 
 > **Note:** If the CRDs are already in the cluster (installed by the operator chart from its `crds/` directory), see [Migrating from the `crds/` directory](#migrating-from-the-crds-directory).
 
@@ -61,7 +68,7 @@ helm upgrade psmdb-operator percona/psmdb-operator --version 1.24.0 --namespace 
 
 ## Migrating from the `crds/` directory
 
-If you installed the operator chart without this CRD chart, the CRDs came from the operator chart's `crds/` directory. Helm never upgrades those CRDs, and they lack the Helm ownership metadata this chart needs to manage them. Installing this chart over them fails with an `invalid ownership metadata` error.
+If you installed the operator chart without this CRD chart, the CRDs came from the operator chart's `crds/` directory. `helm upgrade` never upgrades those CRDs, and they lack the Helm ownership metadata this chart needs to manage them. Installing this chart over them fails with an `invalid ownership metadata` error.
 
 To move the existing CRDs to this chart (taking ownership), use one of the options below. Your existing clusters and other custom resources are not affected.
 

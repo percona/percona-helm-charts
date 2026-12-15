@@ -7,7 +7,7 @@ Useful links:
 
 ## Pre-requisites
 * Kubernetes 1.32+
-* Helm v3
+* Helm v3 or v4
 
 # Installation
 
@@ -15,9 +15,20 @@ This chart will deploy the Operator Pod for the further Percona Server for Mongo
 
 ## Custom Resource Definitions
 
-By default, `helm install` installs the operator Custom Resource Definitions (CRDs) from this chart's `crds/` directory. Helm installs CRDs from `crds/` only on the first install and never upgrades them.
+By default, `helm install` installs the operator Custom Resource Definitions (CRDs) from this chart's `crds/` directory. `helm upgrade` never upgrades CRDs in `crds/`.
 
-Alternatively, you can install the CRDs with the separate [psmdb-operator-crds](https://github.com/percona/percona-helm-charts/tree/main/charts/psmdb-operator-crds) chart **before** installing the operator. This lets you upgrade the CRDs with `helm upgrade`. When the CRDs already exist, Helm skips the `crds/` directory of this chart. See the CRD chart [README](https://github.com/percona/percona-helm-charts/tree/main/charts/psmdb-operator-crds) for install, upgrade and migration instructions.
+Alternatively, you can install the CRDs with the separate [psmdb-operator-crds](https://github.com/percona/percona-helm-charts/tree/main/charts/psmdb-operator-crds) chart **before** installing the operator. This lets you upgrade the CRDs with `helm upgrade`. See the CRD chart [README](https://github.com/percona/percona-helm-charts/tree/main/charts/psmdb-operator-crds) for install, upgrade and migration instructions.
+
+When the CRDs are already installed in the cluster, install the operator with `--skip-crds` (applies to `helm install` and the first `helm upgrade --install`; works with both Helm 3 and Helm 4):
+
+```sh
+helm install my-operator percona/psmdb-operator --version 1.24.0 --namespace my-namespace --skip-crds
+```
+
+> **Note:** Helm 3 skips CRDs that already exist, but Helm 4 applies `crds/` with server-side apply on `helm install` even when the CRDs exist:
+>
+> * **Existing CRDs installed with Helm 4** (for example, by [psmdb-operator-crds](https://github.com/percona/percona-helm-charts/tree/main/charts/psmdb-operator-crds)): Helm overwrites them without an error. For CRDs managed by `psmdb-operator-crds`, this strips the Helm ownership metadata and `helm.sh/resource-policy: keep` annotation from the live CRDs; an older operator chart silently replaces the CRDs with its older version, and Kubernetes then drops the newer fields from your custom resources when they are next updated.
+> * **Existing CRDs installed with Helm 3 or `kubectl apply`:** if the versions differ, the install fails with field conflicts.
 
 ## Installing the chart
 
@@ -86,7 +97,7 @@ The procedure depends on how the CRDs were originally installed:
   - **Apply the CRDs manually** with `kubectl`:
 
     ```sh
-    kubectl apply --server-side -f https://raw.githubusercontent.com/percona/percona-server-mongodb-operator/v1.24.0/deploy/crd.yaml
+    kubectl apply --server-side --force-conflicts -f https://raw.githubusercontent.com/percona/percona-server-mongodb-operator/v1.24.0/deploy/crd.yaml
     ```
 
   - **Migrate the CRDs to the CRD chart** by following [Migrating from the `crds/` directory](https://github.com/percona/percona-helm-charts/tree/main/charts/psmdb-operator-crds#migrating-from-the-crds-directory). Subsequent CRD upgrades can then be performed with `helm upgrade`.
@@ -97,6 +108,15 @@ The procedure depends on how the CRDs were originally installed:
 helm repo update
 helm upgrade my-operator percona/psmdb-operator --version 1.24.0 --namespace my-namespace
 ```
+
+If you installed the operator with custom values, save them and pass them to the upgrade:
+
+```sh
+helm get values my-operator --namespace my-namespace -o yaml > my-values.yaml
+helm upgrade my-operator percona/psmdb-operator --version 1.24.0 --namespace my-namespace -f my-values.yaml
+```
+
+> **Note:** Don't use `helm get values --all` (`-a`) or `--reuse-values`: both keep the default values of the previous chart version, including `image.tag`, so the operator image is not upgraded. If you don't want to save your values to a file, use `--reset-then-reuse-values` (Helm 3.14.0+).
 
 ## Deploy the database
 
