@@ -258,10 +258,20 @@ spec:
         {{- $pxc.lifecycle.postStart | toYaml | nindent 8 }}
       {{- end }}
     {{- end }}
+    {{- if $pxc.readinessProbes }}
     readinessProbes:
 {{ tpl ($pxc.readinessProbes | toYaml) $ | indent 6 }}
+    {{- else }}
+    readinessProbe:
+{{ tpl ($pxc.readinessProbe | toYaml) $ | indent 6 }}
+    {{- end }}
+    {{- if $pxc.livenessProbes }}
     livenessProbes:
 {{ tpl ($pxc.livenessProbes | toYaml) $ | indent 6 }}
+    {{- else }}
+    livenessProbe:
+{{ tpl ($pxc.livenessProbe | toYaml) $ | indent 6 }}
+    {{- end }}
     {{- if $pxc.sstRetryCount }}
     sstRetryCount: {{ $pxc.sstRetryCount }}
     {{- end }}
@@ -375,10 +385,20 @@ spec:
     {{- if $haproxy.livenessDelaySec }}
     livenessDelaySec: {{ $haproxy.livenessDelaySec }}
     {{- end }}
+    {{- if $haproxy.readinessProbes }}
     readinessProbes:
 {{ tpl ($haproxy.readinessProbes | toYaml) $ | indent 6 }}
+    {{- else }}
+    readinessProbe:
+{{ tpl ($haproxy.readinessProbe | toYaml) $ | indent 6 }}
+    {{- end }}
+    {{- if $haproxy.livenessProbes }}
     livenessProbes:
 {{ tpl ($haproxy.livenessProbes | toYaml) $ | indent 6 }}
+    {{- else }}
+    livenessProbe:
+{{ tpl ($haproxy.livenessProbe | toYaml) $ | indent 6 }}
+    {{- end }}
     {{- if $haproxy.healthCheck }}
     healthCheck:
     {{- if $haproxy.healthCheck.interval }}
@@ -444,6 +464,10 @@ spec:
     {{- if $proxysql.envVarsSecret }}
     envVarsSecret: {{ $proxysql.envVarsSecret }}
     {{- end }}
+    readinessProbe:
+{{ tpl ($proxysql.readinessProbe | toYaml) $ | indent 6 }}
+    livenessProbe:
+{{ tpl ($proxysql.livenessProbe | toYaml) $ | indent 6 }}
     resources:
       requests:
 {{ $proxysql.resources.requests | toYaml | indent 8 }}
@@ -598,10 +622,20 @@ spec:
     {{- if $pmm.proxysqlParams }}
     proxysqlParams: {{ $pmm.proxysqlParams }}
     {{- end }}
+    {{- if $pmm.readinessProbes }}
     readinessProbes:
 {{ tpl ($pmm.readinessProbes | toYaml) $ | indent 6 }}
+    {{- else }}
+    readinessProbe:
+{{ tpl ($pmm.readinessProbe | toYaml) $ | indent 6 }}
+    {{- end }}
+    {{- if $pmm.livenessProbes }}
     livenessProbes:
 {{ tpl ($pmm.livenessProbes | toYaml) $ | indent 6 }}
+    {{- else }}
+    livenessProbe:
+{{ tpl ($pmm.livenessProbe | toYaml) $ | indent 6 }}
+    {{- end }}
     resources:
       requests:
 {{ tpl ($pmm.resources.requests | toYaml) $ | indent 8 }}

@@ -39,13 +39,13 @@ tests:
             gracePeriod: 30
             readinessDelaySec: 15
             livenessDelaySec: 300
-            readinessProbes:
+            readinessProbe:
               failureThreshold: 3
               initialDelaySeconds: 15
               periodSeconds: 5
               successThreshold: 1
               timeoutSeconds: 1
-            livenessProbes:
+            livenessProbe:
               failureThreshold: 4
               initialDelaySeconds: 60
               periodSeconds: 30
@@ -108,13 +108,13 @@ tests:
             gracePeriod: 60
             readinessDelaySec: 20
             livenessDelaySec: 400
-            readinessProbes:
+            readinessProbe:
               failureThreshold: 5
               initialDelaySeconds: 20
               periodSeconds: 10
               successThreshold: 1
               timeoutSeconds: 2
-            livenessProbes:
+            livenessProbe:
               failureThreshold: 6
               initialDelaySeconds: 80
               periodSeconds: 40
@@ -481,9 +481,9 @@ tests:
               memory: 200M
               cpu: 200m
 
-  - it: test_haproxy renders readiness probes when defined
+  - it: test_haproxy renders readiness probe when defined
     set:
-      haproxy.readinessProbes:
+      haproxy.readinessProbe:
         initialDelaySeconds: 20
         timeoutSeconds: 2
         periodSeconds: 10
@@ -491,7 +491,7 @@ tests:
         failureThreshold: 4
     asserts:
       - equal:
-          path: spec.haproxy.readinessProbes
+          path: spec.haproxy.readinessProbe
           value:
             initialDelaySeconds: 20
             timeoutSeconds: 2
@@ -499,9 +499,9 @@ tests:
             successThreshold: 1
             failureThreshold: 4
 
-  - it: test_haproxy renders liveness probes when defined
+  - it: test_haproxy renders liveness probe when defined
     set:
-      haproxy.livenessProbes:
+      haproxy.livenessProbe:
         initialDelaySeconds: 80
         timeoutSeconds: 6
         periodSeconds: 20
@@ -509,13 +509,27 @@ tests:
         failureThreshold: 5
     asserts:
       - equal:
-          path: spec.haproxy.livenessProbes
+          path: spec.haproxy.livenessProbe
           value:
             initialDelaySeconds: 80
             timeoutSeconds: 6
             periodSeconds: 20
             successThreshold: 1
             failureThreshold: 5
+
+  - it: test_haproxy renders deprecated livenessProbes
+    set:
+      haproxy.livenessProbes:
+        initialDelaySeconds: 200
+        timeoutSeconds: 6
+    asserts:
+      - equal:
+          path: spec.haproxy.livenessProbes
+          value:
+            initialDelaySeconds: 200
+            timeoutSeconds: 6
+      - notExists:
+          path: spec.haproxy.livenessProbe
 
   - it: test_haproxy renders pod disruption budget minAvailable when defined
     set:
