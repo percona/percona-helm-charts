@@ -328,6 +328,28 @@ tests:
           path: spec.pxc.mysqlAllocator
           value: jemalloc
 
+  - it: test_pxc renders audit log when defined
+    set:
+      pxc.auditLog:
+        enabled: true
+        filter: |
+          {"filter": {"class": [{"name": "connection"}]}}
+        userFilters:
+          - user: app@%
+            filter: |
+              {"filter": {"log": true}}
+    asserts:
+      - equal:
+          path: spec.pxc.auditLog
+          value:
+            enabled: true
+            filter: |
+              {"filter": {"class": [{"name": "connection"}]}}
+            userFilters:
+              - user: app@%
+                filter: |
+                  {"filter": {"log": true}}
+
   - it: test_pxc renders extra PVCs when defined
     set:
       pxc.extraPVCs:
