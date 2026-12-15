@@ -88,7 +88,7 @@ tests:
               successThreshold: 1
               failureThreshold: 3
 
-  - it: test_pmm renders deprecated livenessProbes as livenessProbe
+  - it: test_pmm renders deprecated livenessProbes
     set:
       pmm.enabled: true
       pmm.livenessProbes:
@@ -96,12 +96,12 @@ tests:
         timeoutSeconds: 6
     asserts:
       - equal:
-          path: spec.pmm.livenessProbe
+          path: spec.pmm.livenessProbes
           value:
             initialDelaySeconds: 200
             timeoutSeconds: 6
       - notExists:
-          path: spec.pmm.livenessProbes
+          path: spec.pmm.livenessProbe
 
   - it: test_pmm renders security context when defined
     set:

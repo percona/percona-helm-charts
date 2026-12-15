@@ -516,19 +516,19 @@ tests:
             successThreshold: 1
             failureThreshold: 4
 
-  - it: test_pxc renders deprecated livenessProbes as livenessProbe
+  - it: test_pxc renders deprecated livenessProbes
     set:
       pxc.livenessProbes:
         initialDelaySeconds: 200
         timeoutSeconds: 6
     asserts:
       - equal:
-          path: spec.pxc.livenessProbe
+          path: spec.pxc.livenessProbes
           value:
             initialDelaySeconds: 200
             timeoutSeconds: 6
       - notExists:
-          path: spec.pxc.livenessProbes
+          path: spec.pxc.livenessProbe
 
   - it: test_pxc renders pod disruption budget minAvailable when defined
     set:

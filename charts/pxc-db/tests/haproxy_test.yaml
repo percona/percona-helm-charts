@@ -517,19 +517,19 @@ tests:
             successThreshold: 1
             failureThreshold: 5
 
-  - it: test_haproxy renders deprecated livenessProbes as livenessProbe
+  - it: test_haproxy renders deprecated livenessProbes
     set:
       haproxy.livenessProbes:
         initialDelaySeconds: 200
         timeoutSeconds: 6
     asserts:
       - equal:
-          path: spec.haproxy.livenessProbe
+          path: spec.haproxy.livenessProbes
           value:
             initialDelaySeconds: 200
             timeoutSeconds: 6
       - notExists:
-          path: spec.haproxy.livenessProbes
+          path: spec.haproxy.livenessProbe
 
   - it: test_haproxy renders pod disruption budget minAvailable when defined
     set:
