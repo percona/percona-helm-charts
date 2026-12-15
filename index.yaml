@@ -6931,6 +6931,28 @@ entries:
     version: 0.2.0
   psmdb-db:
   - apiVersion: v2
+    appVersion: 1.24.0
+    created: "2026-12-15T16:57:12.044404576Z"
+    description: A Helm chart for installing Percona Server MongoDB Cluster Databases
+      using the PSMDB Operator.
+    digest: 39d318bce07c8926f01e359d54b2e9af0f8ff2186459452aa40a7905bc6456e3
+    home: https://www.percona.com/doc/kubernetes-operator-for-psmongodb/index.html
+    maintainers:
+    - email: slava.sarzhan@percona.com
+      name: hors
+    - email: julio.pasinatto@percona.com
+      name: jvpasinatto
+    - email: eleonora.zinchenko@percona.com
+      name: eleo007
+    - email: valmira.nogueira@percona.com
+      name: valmiranogueira
+    - email: dhruthi.komarlu@percona.com
+      name: DhruthiKV
+    name: psmdb-db
+    urls:
+    - https://github.com/percona/percona-helm-charts/releases/download/psmdb-db-1.24.0/psmdb-db-1.24.0.tgz
+    version: 1.24.0
+  - apiVersion: v2
     appVersion: 1.23.1
     created: "2026-10-05T18:50:13.707996011Z"
     description: A Helm chart for installing Percona Server MongoDB Cluster Databases
@@ -7804,6 +7826,27 @@ entries:
     version: 0.1.0
   psmdb-operator:
   - apiVersion: v2
+    appVersion: 1.24.0
+    created: "2026-12-15T16:57:12.328162836Z"
+    description: A Helm chart for deploying the Percona Operator for MongoDB
+    digest: 1ba288803f1b2a758e7da3ec27d4e137f69fc68b5a5456c6c25b23cca539ed8d
+    home: https://docs.percona.com/percona-operator-for-mongodb/
+    maintainers:
+    - email: slava.sarzhan@percona.com
+      name: hors
+    - email: julio.pasinatto@percona.com
+      name: jvpasinatto
+    - email: eleonora.zinchenko@percona.com
+      name: eleo007
+    - email: valmira.nogueira@percona.com
+      name: valmiranogueira
+    - email: dhruthi.komarlu@percona.com
+      name: DhruthiKV
+    name: psmdb-operator
+    urls:
+    - https://github.com/percona/percona-helm-charts/releases/download/psmdb-operator-1.24.0/psmdb-operator-1.24.0.tgz
+    version: 1.24.0
+  - apiVersion: v2
     appVersion: 1.23.1
     created: "2026-10-05T18:50:13.925561779Z"
     description: A Helm chart for deploying the Percona Operator for MongoDB
@@ -8518,6 +8561,27 @@ entries:
     - https://github.com/percona/percona-helm-charts/releases/download/psmdb-operator-0.1.0/psmdb-operator-0.1.0.tgz
     version: 0.1.0
   psmdb-operator-crds:
+  - apiVersion: v2
+    appVersion: 1.24.0
+    created: "2026-12-15T16:57:12.574572197Z"
+    description: A Helm chart for Percona Server for MongoDB Operator Custom Resource
+      Definitions (CRDs).
+    digest: dbc9e1e19651316dbc72e0dfa3fc6ee2bc054ad21ac07adc95942b393a3f83cb
+    home: https://docs.percona.com/percona-operator-for-mongodb/
+    maintainers:
+    - email: natalia.marukovich@percona.com
+      name: nmarukovich
+    - email: julio.pasinatto@percona.com
+      name: jvpasinatto
+    - email: eleonora.zinchenko@percona.com
+      name: eleo007
+    - email: valmira.nogueira@percona.com
+      name: valmiranogueira
+    name: psmdb-operator-crds
+    type: application
+    urls:
+    - https://github.com/percona/percona-helm-charts/releases/download/psmdb-operator-crds-1.24.0/psmdb-operator-crds-1.24.0.tgz
+    version: 1.24.0
   - apiVersion: v2
     appVersion: 1.23.1
     created: "2026-10-05T18:50:14.100621287Z"
@@ -10304,4 +10368,4 @@ entries:
     urls:
     - https://github.com/Percona-Lab/percona-helm-charts/releases/download/pxc-operator-0.1.5/pxc-operator-0.1.5.tgz
     version: 0.1.5
-generated: "2026-12-01T13:55:48.074061365Z"
+generated: "2026-12-15T16:57:12.575474269Z"
