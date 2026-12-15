@@ -19,14 +19,14 @@ To install the chart with the `ps` release name using a dedicated namespace (rec
 
 ```sh
 helm repo add percona https://percona.github.io/percona-helm-charts/
-helm install my-db percona/ps-db --version 1.3.0 --namespace my-namespace
+helm install my-db percona/ps-db --version 1.3.1 --namespace my-namespace
 ```
 
 The chart can be customized using the following configurable parameters:
 
 | Parameter                                           | Description                                                                                                                                                             | Default                     |
 | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
-| `crVersion`                                         | CR Cluster Manifest version                                                                                                                                             | `1.3.0`                     |
+| `crVersion`                                         | CR Cluster Manifest version                                                                                                                                             | `1.3.1`                     |
 | `enableVolumeExpansion`                             | Deprecated. Enable PVC volume expansion. Use `storageScaling.enableVolumeScaling` instead                                                                               | `false`                     |
 | `storageScaling.enableVolumeScaling`                | Allow the operator to resize/expand PVCs when the storage request changes in the spec                                                                                   | `false`                     |
 | `storageScaling.enableExternalAutoscaling`          | Let an external controller manage storage autoscaling (skips the operator's built-in autoscaler)                                                                        | `false`                     |
@@ -70,7 +70,7 @@ The chart can be customized using the following configurable parameters:
 | `mysql.podDisruptionBudget.maxUnavailable`        | MySQL failed Pods maximum quantity                                                                                                                            | `1`                        |
 | `mysql.podDisruptionBudget.minAvailable`          | MySQL available Pods minimum quantity                                                                                                                         | ``                         |
 | `mysql.image.repository`                          | MySQL Container image repository                                                                                                                              | `percona/percona-server`   |
-| `mysql.image.tag`                                 | MySQL Container image tag                                                                                                                                     | `8.4.11-11.1`              |
+| `mysql.image.tag`                                 | MySQL Container image tag                                                                                                                                     | `8.4.13-13.1`              |
 | `mysql.imagePullPolicy`                           | The policy used to update images                                                                                                                              | `Always`                   |
 | `mysql.imagePullSecrets`                          | MySQL Container pull secret                                                                                                                                   | `[]`                       |
 | `mysql.initContainer.image`                       | An alternative image for the initial Operator installation                                                                                                    | `""`                       |
@@ -176,7 +176,7 @@ The chart can be customized using the following configurable parameters:
 ||
 | `proxy.router.enabled`                                | Enable/Disable Router pods in group replication                                                                                                           | `false`                        |
 | `proxy.router.image.repository`                       | Router Container image repository                                                                                                                         | `percona/percona-mysql-router` |
-| `proxy.router.image.tag`                              | Router Container image tag                                                                                                                                | `8.4.11-11.1`                  |
+| `proxy.router.image.tag`                              | Router Container image tag                                                                                                                                | `8.4.13-13.1`                  |
 | `proxy.router.imagePullPolicy`                        | The policy used to update images                                                                                                                          | `Always`                       |
 | `proxy.router.imagePullSecrets`                       | Router Container pull secret                                                                                                                              | `[]`                           |
 | `proxy.router.initContainer.image`                    | An alternative image for the initial Operator installation                                                                                                | `""`                           |
@@ -218,7 +218,7 @@ The chart can be customized using the following configurable parameters:
 ||
 | `orchestrator.enabled`                                   | Enable/Disable orchestrator pods in async replication                                                                                                     | `true`                         |
 | `orchestrator.image.repository`                          | Orchestrator Container image repository                                                                                                                   | `percona/percona-orchestrator` |
-| `orchestrator.image.tag`                                 | Orchestrator Container image tag                                                                                                                          | `3.2.6-24`                     |
+| `orchestrator.image.tag`                                 | Orchestrator Container image tag                                                                                                                          | `3.2.6-26.1`                   |
 | `orchestrator.imagePullPolicy`                           | The policy used to update images                                                                                                                          | `Always`                       |
 | `orchestrator.imagePullSecrets`                          | Orchestrator Container pull secret                                                                                                                        | `[]`                           |
 | `orchestrator.serviceAccountName`                        | A custom service account to be used instead of the default one                                                                                            | `""`                           |
@@ -268,7 +268,7 @@ The chart can be customized using the following configurable parameters:
 ||
 | `pmm.enabled`                             | Enable integration with [Percona Monitoring and Management software](https://docs.percona.com/pmm/)                                                                                               | `false`                             |
 | `pmm.image.repository`                    | PMM Container image repository                                                                                                                                                                    | `percona/pmm-client`                |
-| `pmm.image.tag`                           | PMM Container image tag                                                                                                                                                                           | `3.10.0`                            |
+| `pmm.image.tag`                           | PMM Container image tag                                                                                                                                                                           | `3.11.0`                            |
 | `pmm.imagePullPolicy`                     | The policy used to update images                                                                                                                                                                  | ``                                  |
 | `pmm.readinessProbe.failureThreshold`     | When a probe fails, Kubernetes will try failureThreshold times before giving up                                                                                                                   | `5`                                 |
 | `pmm.readinessProbe.initialDelaySeconds`  | Number of seconds after the container has started before liveness or readiness probes are initiated                                                                                               | `15`                                |
@@ -289,7 +289,7 @@ The chart can be customized using the following configurable parameters:
 ||
 | `logcollector.enabled`                             | Enable the Fluent Bit log collector and logrotate sidecars                                                                       | `true`                           |
 | `logcollector.image.repository`                    | Log collector Container image repository                                                                                         | `percona/fluentbit`              |
-| `logcollector.image.tag`                           | Log collector Container image tag                                                                                                | `5.1.4-1`                        |
+| `logcollector.image.tag`                           | Log collector Container image tag                                                                                                | `5.2.1-1`                        |
 | `logcollector.imagePullPolicy`                     | The policy used to update images                                                                                                 | `Always`                         |
 | `logcollector.configuration`                       | Custom Fluent Bit configuration merged into the log collector pipeline. Must be in Fluent Bit's YAML format (`.conf` is not supported) | `""`                        |
 | `logcollector.env`                                 | Environment variables for the log collector Container                                                                            | `[]`                             |
@@ -326,7 +326,7 @@ The chart can be customized using the following configurable parameters:
 | `backup.encryptionKeySecret.name`                 | Name of the Kubernetes Secret with the backup encryption key                                | ``                           |
 | `backup.encryptionKeySecret.key`                  | Key in the Secret that contains the backup encryption key                                   | `encryptionKey`              |
 | `backup.image.repository`                         | Backup Container image repository                                                           | `percona/percona-xtrabackup` |
-| `backup.image.tag`                                | Backup Container image tag                                                                  | `8.4.0-7.1`                  |
+| `backup.image.tag`                                | Backup Container image tag                                                                  | `8.4.0-8.1`                  |
 | `backup.backoffLimit`                             | The number of retries to make a backup                                                      | ``                           |
 | `backup.startingDeadlineSeconds`                  | The maximum time in seconds for a backup to start                                           | `0`                          |
 | `backup.suspendedDeadlineSeconds`                 | The maximum time in seconds for a backup to remain in a suspended state                     | `0`                          |
@@ -350,7 +350,7 @@ The chart can be customized using the following configurable parameters:
 | `backup.schedule.[0].storageName`                 | Backup target storage                                                                       | `fs-pvc`                     |
 ||
 | `backup.pitr.enabled`                                          | Enable point-in-time recovery                                                    | `false`                                                            |
-| `backup.pitr.binlogServer.image`                               | Binlog server Container image                                                    | `percona/percona-server-mysql-operator:1.3.0-binlog-server-0.4.1`  |
+| `backup.pitr.binlogServer.image`                               | Binlog server Container image                                                    | `percona/percona-server-mysql-operator:1.3.1-binlog-server-0.4.1`  |
 | `backup.pitr.binlogServer.imagePullPolicy`                     | The policy used to update images                                                 | `Always`                                                           |
 | `backup.pitr.binlogServer.imagePullSecrets`                    | Binlog server Container pull secrets                                             | `[]`                                                               |
 | `backup.pitr.binlogServer.serverId`                            | MySQL server ID used by the binlog server replica                                | `100`                                                              |
