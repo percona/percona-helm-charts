@@ -57,13 +57,13 @@ pxc:
     accessMode: ReadWriteMany
     size: 9Gi
   gracePeriod: 60
-  readinessProbes:
+  readinessProbe:
     failureThreshold: 6
     initialDelaySeconds: 16
     periodSeconds: 31
     successThreshold: 1
     timeoutSeconds: 16
-  livenessProbes:
+  livenessProbe:
     failureThreshold: 4
     initialDelaySeconds: 301
     periodSeconds: 11

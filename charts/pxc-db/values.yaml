@@ -208,13 +208,13 @@ pxc:
   # If this is set will not create secrets from values and will instead try to use
   # a pre-existing secret of the same name.
   # clusterSecretName: cluster1-secrets
-  readinessProbes:
+  readinessProbe:
     initialDelaySeconds: 15
     timeoutSeconds: 15
     periodSeconds: 30
     successThreshold: 1
     failureThreshold: 5
-  livenessProbes:
+  livenessProbe:
     initialDelaySeconds: 300
     timeoutSeconds: 5
     periodSeconds: 10
@@ -357,13 +357,13 @@ haproxy:
   podDisruptionBudget:
     maxUnavailable: 1
     # minAvailable: 0
-  readinessProbes:
+  readinessProbe:
     initialDelaySeconds: 15
     timeoutSeconds: 1
     periodSeconds: 5
     successThreshold: 1
     failureThreshold: 3
-  livenessProbes:
+  livenessProbe:
     initialDelaySeconds: 60
     timeoutSeconds: 5
     periodSeconds: 30
@@ -553,6 +553,18 @@ proxysql:
   podDisruptionBudget:
     maxUnavailable: 1
     # minAvailable: 0
+  readinessProbe:
+    initialDelaySeconds: 15
+    timeoutSeconds: 5
+    periodSeconds: 5
+    successThreshold: 1
+    failureThreshold: 3
+  livenessProbe:
+    initialDelaySeconds: 60
+    timeoutSeconds: 5
+    periodSeconds: 30
+    successThreshold: 1
+    failureThreshold: 4
   persistence:
     enabled: true
     ## Percona data Persistent Volume Storage Class
@@ -633,13 +645,13 @@ pmm:
     tag: 3.8.0
   # imagePullPolicy: Always
   imagePullSecrets: []
-#  readinessProbes:
+#  readinessProbe:
 #    initialDelaySeconds: 15
 #    timeoutSeconds: 15
 #    periodSeconds: 30
 #    successThreshold: 1
 #    failureThreshold: 5
-#  livenessProbes:
+#  livenessProbe:
 #    initialDelaySeconds: 300
 #    timeoutSeconds: 5
 #    periodSeconds: 10

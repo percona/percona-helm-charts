@@ -45,13 +45,13 @@ tests:
                   requests:
                     storage: 8Gi
             gracePeriod: 600
-            readinessProbes:
+            readinessProbe:
               failureThreshold: 5
               initialDelaySeconds: 15
               periodSeconds: 30
               successThreshold: 1
               timeoutSeconds: 15
-            livenessProbes:
+            livenessProbe:
               failureThreshold: 3
               initialDelaySeconds: 300
               periodSeconds: 10
@@ -126,13 +126,13 @@ tests:
                   requests:
                     storage: 9Gi
             gracePeriod: 60
-            readinessProbes:
+            readinessProbe:
               failureThreshold: 6
               initialDelaySeconds: 16
               periodSeconds: 31
               successThreshold: 1
               timeoutSeconds: 16
-            livenessProbes:
+            livenessProbe:
               failureThreshold: 4
               initialDelaySeconds: 301
               periodSeconds: 11
@@ -480,9 +480,9 @@ tests:
               memory: 200M
               cpu: 200m
 
-  - it: test_pxc renders readiness probes when defined
+  - it: test_pxc renders readiness probe when defined
     set:
-      pxc.readinessProbes:
+      pxc.readinessProbe:
         initialDelaySeconds: 20
         timeoutSeconds: 10
         periodSeconds: 15
@@ -490,7 +490,7 @@ tests:
         failureThreshold: 4
     asserts:
       - equal:
-          path: spec.pxc.readinessProbes
+          path: spec.pxc.readinessProbe
           value:
             initialDelaySeconds: 20
             timeoutSeconds: 10
@@ -498,9 +498,9 @@ tests:
             successThreshold: 1
             failureThreshold: 4
 
-  - it: test_pxc renders liveness probes when defined
+  - it: test_pxc renders liveness probe when defined
     set:
-      pxc.livenessProbes:
+      pxc.livenessProbe:
         initialDelaySeconds: 200
         timeoutSeconds: 6
         periodSeconds: 20
@@ -508,13 +508,27 @@ tests:
         failureThreshold: 4
     asserts:
       - equal:
-          path: spec.pxc.livenessProbes
+          path: spec.pxc.livenessProbe
           value:
             initialDelaySeconds: 200
             timeoutSeconds: 6
             periodSeconds: 20
             successThreshold: 1
             failureThreshold: 4
+
+  - it: test_pxc renders deprecated livenessProbes as livenessProbe
+    set:
+      pxc.livenessProbes:
+        initialDelaySeconds: 200
+        timeoutSeconds: 6
+    asserts:
+      - equal:
+          path: spec.pxc.livenessProbe
+          value:
+            initialDelaySeconds: 200
+            timeoutSeconds: 6
+      - notExists:
+          path: spec.pxc.livenessProbes
 
   - it: test_pxc renders pod disruption budget minAvailable when defined
     set:

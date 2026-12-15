@@ -77,6 +77,18 @@ tests:
             podDisruptionBudget:
               maxUnavailable: 2
             gracePeriod: 60
+            readinessProbe:
+              failureThreshold: 4
+              initialDelaySeconds: 20
+              periodSeconds: 10
+              successThreshold: 1
+              timeoutSeconds: 3
+            livenessProbe:
+              failureThreshold: 6
+              initialDelaySeconds: 80
+              periodSeconds: 40
+              successThreshold: 1
+              timeoutSeconds: 6
 
   - it: test_proxysql switches to proxysql mode
     set:
@@ -276,6 +288,44 @@ tests:
       - equal:
           path: spec.proxysql.envVarsSecret
           value: my-env-var-secrets
+
+  - it: test_proxysql renders readiness probe when defined
+    set:
+      proxysql.enabled: true
+      proxysql.readinessProbe:
+        initialDelaySeconds: 20
+        timeoutSeconds: 2
+        periodSeconds: 10
+        successThreshold: 1
+        failureThreshold: 4
+    asserts:
+      - equal:
+          path: spec.proxysql.readinessProbe
+          value:
+            initialDelaySeconds: 20
+            timeoutSeconds: 2
+            periodSeconds: 10
+            successThreshold: 1
+            failureThreshold: 4
+
+  - it: test_proxysql renders liveness probe when defined
+    set:
+      proxysql.enabled: true
+      proxysql.livenessProbe:
+        initialDelaySeconds: 80
+        timeoutSeconds: 6
+        periodSeconds: 20
+        successThreshold: 1
+        failureThreshold: 5
+    asserts:
+      - equal:
+          path: spec.proxysql.livenessProbe
+          value:
+            initialDelaySeconds: 80
+            timeoutSeconds: 6
+            periodSeconds: 20
+            successThreshold: 1
+            failureThreshold: 5
 
   - it: test_proxysql renders resource limits when defined
     set:

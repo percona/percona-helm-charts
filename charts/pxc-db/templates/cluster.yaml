@@ -258,10 +258,10 @@ spec:
         {{- $pxc.lifecycle.postStart | toYaml | nindent 8 }}
       {{- end }}
     {{- end }}
-    readinessProbes:
-{{ tpl ($pxc.readinessProbes | toYaml) $ | indent 6 }}
-    livenessProbes:
-{{ tpl ($pxc.livenessProbes | toYaml) $ | indent 6 }}
+    readinessProbe:
+{{ tpl (($pxc.readinessProbes | default $pxc.readinessProbe) | toYaml) $ | indent 6 }}
+    livenessProbe:
+{{ tpl (($pxc.livenessProbes | default $pxc.livenessProbe) | toYaml) $ | indent 6 }}
     {{- if $pxc.sstRetryCount }}
     sstRetryCount: {{ $pxc.sstRetryCount }}
     {{- end }}
@@ -375,10 +375,10 @@ spec:
     {{- if $haproxy.livenessDelaySec }}
     livenessDelaySec: {{ $haproxy.livenessDelaySec }}
     {{- end }}
-    readinessProbes:
-{{ tpl ($haproxy.readinessProbes | toYaml) $ | indent 6 }}
-    livenessProbes:
-{{ tpl ($haproxy.livenessProbes | toYaml) $ | indent 6 }}
+    readinessProbe:
+{{ tpl (($haproxy.readinessProbes | default $haproxy.readinessProbe) | toYaml) $ | indent 6 }}
+    livenessProbe:
+{{ tpl (($haproxy.livenessProbes | default $haproxy.livenessProbe) | toYaml) $ | indent 6 }}
     {{- if $haproxy.healthCheck }}
     healthCheck:
     {{- if $haproxy.healthCheck.interval }}
@@ -444,6 +444,10 @@ spec:
     {{- if $proxysql.envVarsSecret }}
     envVarsSecret: {{ $proxysql.envVarsSecret }}
     {{- end }}
+    readinessProbe:
+{{ tpl ($proxysql.readinessProbe | toYaml) $ | indent 6 }}
+    livenessProbe:
+{{ tpl ($proxysql.livenessProbe | toYaml) $ | indent 6 }}
     resources:
       requests:
 {{ $proxysql.resources.requests | toYaml | indent 8 }}
@@ -598,10 +602,10 @@ spec:
     {{- if $pmm.proxysqlParams }}
     proxysqlParams: {{ $pmm.proxysqlParams }}
     {{- end }}
-    readinessProbes:
-{{ tpl ($pmm.readinessProbes | toYaml) $ | indent 6 }}
-    livenessProbes:
-{{ tpl ($pmm.livenessProbes | toYaml) $ | indent 6 }}
+    readinessProbe:
+{{ tpl (($pmm.readinessProbes | default $pmm.readinessProbe) | toYaml) $ | indent 6 }}
+    livenessProbe:
+{{ tpl (($pmm.livenessProbes | default $pmm.livenessProbe) | toYaml) $ | indent 6 }}
     resources:
       requests:
 {{ tpl ($pmm.resources.requests | toYaml) $ | indent 8 }}
