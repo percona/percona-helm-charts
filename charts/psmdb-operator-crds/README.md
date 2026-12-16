@@ -29,8 +29,8 @@ Install the CRD chart first, then the operator:
 
 ```sh
 helm repo add percona https://percona.github.io/percona-helm-charts/
-helm install psmdb-operator-crds percona/psmdb-operator-crds --version 1.24.0 --namespace psmdb --create-namespace
-helm install psmdb-operator percona/psmdb-operator --version 1.24.0 --namespace psmdb --skip-crds
+helm install psmdb-operator-crds percona/psmdb-operator-crds --version 1.25.0 --namespace psmdb --create-namespace
+helm install psmdb-operator percona/psmdb-operator --version 1.25.0 --namespace psmdb --skip-crds
 ```
 
 > **Warning:** Always pass `--skip-crds` when installing the operator chart while this chart manages the CRDs. Unlike Helm 3, Helm 4 applies the operator chart's `crds/` directory with server-side apply on `helm install` (and on the first `helm upgrade --install`) even when the CRDs already exist:
@@ -62,8 +62,8 @@ Upgrade the CRDs **first**, then the operator:
 
 ```sh
 helm repo update
-helm upgrade psmdb-operator-crds percona/psmdb-operator-crds --version 1.24.0 --namespace psmdb
-helm upgrade psmdb-operator percona/psmdb-operator --version 1.24.0 --namespace psmdb
+helm upgrade psmdb-operator-crds percona/psmdb-operator-crds --version 1.25.0 --namespace psmdb
+helm upgrade psmdb-operator percona/psmdb-operator --version 1.25.0 --namespace psmdb
 ```
 
 ## Migrating from the `crds/` directory
@@ -75,7 +75,7 @@ To move the existing CRDs to this chart (taking ownership), use one of the optio
 ### Option 1: Use `--take-ownership` (Helm 3.17.0+)
 
 ```sh
-helm upgrade --install psmdb-operator-crds percona/psmdb-operator-crds --version 1.24.0 --namespace psmdb --take-ownership
+helm upgrade --install psmdb-operator-crds percona/psmdb-operator-crds --version 1.25.0 --namespace psmdb --take-ownership
 ```
 
 ### Option 2: Add ownership metadata manually (Helm < 3.17.0)
@@ -87,7 +87,7 @@ CRDS=(perconaservermongodbs.psmdb.percona.com perconaservermongodbbackups.psmdb.
 kubectl label crds "${CRDS[@]}" app.kubernetes.io/managed-by=Helm --overwrite
 kubectl annotate crds "${CRDS[@]}" meta.helm.sh/release-name=psmdb-operator-crds --overwrite
 kubectl annotate crds "${CRDS[@]}" meta.helm.sh/release-namespace=psmdb --overwrite
-helm upgrade --install psmdb-operator-crds percona/psmdb-operator-crds --version 1.24.0 --namespace psmdb
+helm upgrade --install psmdb-operator-crds percona/psmdb-operator-crds --version 1.25.0 --namespace psmdb
 ```
 
 # Uninstalling
