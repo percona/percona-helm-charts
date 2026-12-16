@@ -23,14 +23,14 @@ To install the chart with the `psmdb` release name using a dedicated namespace (
 
 ```sh
 helm repo add percona https://percona.github.io/percona-helm-charts/
-helm install my-db percona/psmdb-db --version 1.24.0 --namespace my-namespace
+helm install my-db percona/psmdb-db --version 1.25.0 --namespace my-namespace
 ```
 
 The chart can be customized using the following configurable parameters:
 
 | Parameter                                                | Description                                                                                                                                                                                   | Default                               |
 | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
-| `crVersion`                                              | CR Cluster Manifest version                                                                                                                                                                   | `1.24.0`                              |
+| `crVersion`                                              | CR Cluster Manifest version                                                                                                                                                                   | `1.25.0`                              |
 | `pause`                                                  | Stop PSMDB Database safely                                                                                                                                                                    | `false`                               |
 | `unmanaged`                                              | Start cluster and don't manage it (cross cluster replication)                                                                                                                                 | `false`                               |
 | `enableVolumeExpansion`                                  | **Deprecated.** Use `storageScaling.enableVolumeScaling` instead. Allows to resize `PersistentVolumeClaim`s by changing `.volumeSpec.persistentVolumeClaim.resources` field                   | `false`                               |
@@ -505,7 +505,7 @@ Then upgrade the database chart:
 
 ```sh
 helm repo update
-helm upgrade my-db percona/psmdb-db --version 1.24.0 --namespace my-namespace -f my-values.yaml
+helm upgrade my-db percona/psmdb-db --version 1.25.0 --namespace my-namespace -f my-values.yaml
 ```
 
 Upgrading the chart updates `crVersion` and the default component images (`image.tag`, `backup.image.tag`, `pmm.image.tag`, etc.) to the versions that ship with the new release. The operator then rolls the cluster Pods according to `updateStrategy`.
