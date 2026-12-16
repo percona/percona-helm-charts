@@ -304,6 +304,19 @@ Fails on settings that can't work with secret.usePasswordFiles.
 {{- if regexMatch "^[^:/?#]+://[^/?#]*:[^/?#]*@" (get $pmmEnv "PMM_VM_URL" | toString) -}}
 {{- fail "pmmEnv.PMM_VM_URL has a password, which secret.usePasswordFiles keeps out of the environment. Keep only the username in the URL and supply the password as a file, through secret.secretKeys.vmPasswordKey or PMM_VM_PASSWORD_FILE." -}}
 {{- end -}}
+{{- /* The StatefulSet sets the file variable of each file it mounts in env, which wins over the same variable from pmmEnv. */ -}}
+{{- if .Values.secret.name -}}
+{{- range $file, $key := $mounted -}}
+{{- $credential := get $catalog $file -}}
+{{- if hasKey $pmmEnv $credential.fileVar -}}
+{{- $remedy := printf "or leave secret.secretKeys.%s empty, so that the chart doesn't mount the file" $credential.secretKey -}}
+{{- if $.Values.secret.create -}}
+{{- $remedy = "or, when the credential files reach the pod another way, set secret.create to false and secret.name to empty" -}}
+{{- end -}}
+{{- fail (printf "pmmEnv.%s is %v, but the chart sets %s itself, to the file it mounts from key %s of Secret %s, and that setting takes precedence: PMM Server would never read %v. Remove pmmEnv.%s, %s." $credential.fileVar (get $pmmEnv $credential.fileVar) $credential.fileVar $key $.Values.secret.name (get $pmmEnv $credential.fileVar) $credential.fileVar $remedy) -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
 {{- if .Values.secret.create -}}
 {{- if not .Values.secret.name -}}
 {{- fail "secret.name is empty, but secret.create is true. Name the Secret, or set secret.create to false to supply the credential files another way." -}}

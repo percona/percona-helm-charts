@@ -539,6 +539,7 @@ With `secret.usePasswordFiles: true`, the PMM Server container gets its credenti
 - If your Secret holds Grafana's secret key, for example under `GF_SECURITY_SECRET_KEY`, name that key in `secret.secretKeys.grafanaSecretKeyKey`. Otherwise the key no longer reaches Grafana, which then can't read the data source and contact point secrets it has stored.
 - The chart stops the install or upgrade in these cases:
     - `pmmEnv` sets a credential as an environment variable.
+    - `pmmEnv` sets the file variable of a credential that the chart mounts, such as `PMM_ADMIN_PASSWORD_FILE`. The chart sets that variable itself and its value wins, so the file you name would never be read. Only `PMM_GRAFANA_SECRET_KEY_FILE` is yours to set, while `secret.secretKeys.grafanaSecretKeyKey` is empty.
     - The Secret lacks a key that `secret.secretKeys` names.
     - `secret.secretKeys` names another key than the Secret that the chart creates (`secret.create: true`) uses, or names a key for Grafana's secret key, which that Secret doesn't hold.
     - The Secret has a `GF_SECURITY_SECRET_KEY` key and `secret.secretKeys.grafanaSecretKeyKey` is empty.

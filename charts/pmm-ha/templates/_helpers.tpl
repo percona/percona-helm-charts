@@ -1462,6 +1462,20 @@ Fails on settings that cannot work with secret.usePasswordFiles.
 {{- fail (printf "pmmEnv.%s passes a credential as an environment variable, which secret.usePasswordFiles turns off. Remove it. %s" $name $source) -}}
 {{- end -}}
 {{- end -}}
+{{- /* The file variables the StatefulSet sets in env, which win over the same variables from pmmEnv. */ -}}
+{{- $fileVars := dict "PMM_ADMIN_PASSWORD_FILE" "admin-password" "PMM_POSTGRES_PASSWORD_FILE" "postgres-password" "PMM_GRAFANA_DB_PASSWORD_FILE" "grafana-db-password" "PMM_CLICKHOUSE_PASSWORD_FILE" "clickhouse-password" "PMM_CLICKHOUSE_DATASOURCE_PASSWORD_FILE" "clickhouse-datasource-password" "PMM_VM_PASSWORD_FILE" "vm-password" -}}
+{{- if (include "pmm.secretKeys" . | fromYaml).grafanaSecretKeyKey -}}
+{{- $_ := set $fileVars "PMM_GRAFANA_SECRET_KEY_FILE" "grafana-secret-key" -}}
+{{- end -}}
+{{- range $name := keys $fileVars | sortAlpha -}}
+{{- if hasKey $pmmEnv $name -}}
+{{- $remedy := "The chart always supplies this credential." -}}
+{{- if eq $name "PMM_GRAFANA_SECRET_KEY_FILE" -}}
+{{- $remedy = "To supply Grafana's secret key yourself, leave secret.secretKeys.grafanaSecretKeyKey empty." -}}
+{{- end -}}
+{{- fail (printf "pmmEnv.%s is %v, but the chart sets %s itself, to %s/%s, and that setting takes precedence: PMM Server would never read %v. Remove pmmEnv.%s. %s" $name (get $pmmEnv $name) $name (include "pmm.passwordFiles.dir" $) (get $fileVars $name) (get $pmmEnv $name) $name $remedy) -}}
+{{- end -}}
+{{- end -}}
 {{- range $file := keys $files | sortAlpha -}}
 {{- if not (get $files $file) -}}
 {{- fail (printf "secret.secretKeys has an empty key for the %s file. With secret.usePasswordFiles, name the key of Secret %s that holds it." $file $.Values.secret.name) -}}

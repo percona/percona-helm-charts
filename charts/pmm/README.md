@@ -125,6 +125,7 @@ With `secret.usePasswordFiles: true`, PMM Server gets its credentials as files i
 - With an external VictoriaMetrics that needs a password, name its key in `secret.secretKeys.vmPasswordKey` and set `PMM_VM_URL` in `pmmEnv` with the username but without the password, such as `http://pmm@victoriametrics.example.com:8428/`. This needs PMM Server 3.12.0 or later.
 - The chart stops the install or upgrade in these cases:
     - `pmmEnv` sets a credential as an environment variable, or `pmmEnv.PMM_VM_URL` has a password.
+    - `pmmEnv` sets the file variable of a credential that the chart mounts, such as `PMM_ADMIN_PASSWORD_FILE`. The chart sets that variable itself and its value wins, so the file you name would never be read.
     - The Secret lacks a key that `secret.secretKeys` names, or holds an empty value under it.
     - `secret.create` is true and `secret.secretKeys` names a key for a credential other than the admin password: the Secret that the chart creates holds only the admin password.
     - `secret.name` is set and `secret.secretKeys` names no key to mount from it.
