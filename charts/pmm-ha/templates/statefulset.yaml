@@ -242,6 +242,10 @@ spec:
               value: {{ include "pmm.passwordFiles.dir" . }}/clickhouse-datasource-password
             - name: PMM_VM_PASSWORD_FILE
               value: {{ include "pmm.passwordFiles.dir" . }}/vm-password
+            {{- range $name, $key := include "pmm.grafanaSettings" . | fromYaml }}
+            - name: {{ $name }}
+              value: {{ printf "$__file{%s/%s}" (include "pmm.grafanaSettings.dir" $) $name | quote }}
+            {{- end }}
             {{- else }}
             {{ if .Values.secret.name }}
             - name: GF_SECURITY_ADMIN_PASSWORD
@@ -478,6 +482,11 @@ spec:
             - name: pmm-secrets
               mountPath: {{ include "pmm.passwordFiles.dir" . }}
               readOnly: true
+            {{- if include "pmm.grafanaSettings" . | fromYaml }}
+            - name: pmm-grafana-secrets
+              mountPath: {{ include "pmm.grafanaSettings.dir" . }}
+              readOnly: true
+            {{- end }}
             {{- end }}
             {{- if .Values.certs.name }}
             - name: {{ .Values.certs.name }}
@@ -609,6 +618,18 @@ spec:
                     - key: PMM_CLICKHOUSE_DATASOURCE_PASSWORD
                       path: clickhouse-datasource-password
               {{- end }}
+        {{- $grafanaSettings := include "pmm.grafanaSettings" . | fromYaml }}
+        {{- if $grafanaSettings }}
+        - name: pmm-grafana-secrets
+          secret:
+            secretName: {{ .Values.secret.name }}
+            defaultMode: 0440
+            items:
+              {{- range $name, $key := $grafanaSettings }}
+              - key: {{ $key | toYaml }}
+                path: {{ $name }}
+              {{- end }}
+        {{- end }}
       {{- end }}
       {{- if .Values.certs.name }}
         - name: {{ .Values.certs.name }}

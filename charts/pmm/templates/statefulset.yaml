@@ -270,6 +270,10 @@ spec:
             - name: {{ (get $catalog $file).fileVar }}
               value: {{ include "pmm.passwordFiles.dir" $ }}/{{ $file }}
             {{- end }}
+            {{- range $name, $key := include "pmm.grafanaSettings" . | fromYaml }}
+            - name: {{ $name }}
+              value: {{ printf "$__file{%s/%s}" (include "pmm.grafanaSettings.dir" $) $name | quote }}
+            {{- end }}
             {{- end }}
             {{- else if .Values.secret.name }}
             - name: GF_SECURITY_ADMIN_PASSWORD
@@ -319,6 +323,11 @@ spec:
             - name: pmm-secrets
               mountPath: {{ include "pmm.passwordFiles.dir" . }}
               readOnly: true
+            {{- if include "pmm.grafanaSettings" . | fromYaml }}
+            - name: pmm-grafana-secrets
+              mountPath: {{ include "pmm.grafanaSettings.dir" . }}
+              readOnly: true
+            {{- end }}
             {{- end }}
             {{- end }}
             {{- if .Values.certs.name }}
@@ -345,6 +354,18 @@ spec:
               - key: {{ $key | toYaml }}
                 path: {{ $file }}
               {{- end }}
+        {{- $grafanaSettings := include "pmm.grafanaSettings" . | fromYaml }}
+        {{- if $grafanaSettings }}
+        - name: pmm-grafana-secrets
+          secret:
+            secretName: {{ .Values.secret.name }}
+            defaultMode: 0440
+            items:
+              {{- range $name, $key := $grafanaSettings }}
+              - key: {{ $key | toYaml }}
+                path: {{ $name }}
+              {{- end }}
+        {{- end }}
         {{- end }}
         {{- end }}
         - name: annotations

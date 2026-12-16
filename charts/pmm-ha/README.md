@@ -535,16 +535,33 @@ With `secret.usePasswordFiles: true`, the PMM Server container gets its credenti
 
 - The chart mounts each credential from the Secret that holds it, read-only and in memory, at `/etc/pmm/secrets`, and points PMM Server at each file with its file variable, such as `PMM_ADMIN_PASSWORD_FILE`. `secret.secretKeys` names the keys of the `secret.name` Secret that PMM Server reads. Change them only for a Secret you created: the Secret that the chart creates always uses the defaults. The chart's other components read the default key names: VictoriaMetrics, PostgreSQL, ClickHouse and, with `pg-db.pmm.enabled`, the Job that creates the PMM token for PostgreSQL monitoring, which signs in with `PMM_ADMIN_PASSWORD`. Keep those keys in the Secret, and give a key you rename the same value as its default key: otherwise PMM Server and the other component use different passwords.
 - The files have mode 0440, so only root and the pod's group can read them. PMM Server runs with group 0 unless you set `podSecurityContext.runAsGroup`. If you set another group there, keep `podSecurityContext.fsGroup` set, as it is by default: without it, PMM Server can't read the files and the pod doesn't start. On OpenShift the cluster sets the group.
-- The Secret's keys no longer reach the PMM Server container as environment variables. A Grafana setting that holds a secret, such as the OAuth client secret, goes into `pmmEnv` as a `$__file{}` reference, for example `GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET: $__file{/etc/pmm/oauth/client-secret}`, with its Secret mounted through `extraVolumes` and `extraVolumeMounts`.
+- The Secret's keys no longer reach the PMM Server container as environment variables. Map each Grafana setting that holds a secret, such as the OAuth client secret or the SMTP password, to the key that holds it in `secret.secretKeys.grafanaSettings`. The chart mounts each key at `/etc/pmm/grafana-secrets/<setting>` and sets the setting to a `$__file{}` reference to that file:
+
+  ```yaml
+  secret:
+    usePasswordFiles: true
+    secretKeys:
+      grafanaSettings:
+        GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET: oauth-client-secret
+        GF_SMTP_PASSWORD: smtp-password
+  pmmEnv:
+    GF_AUTH_GENERIC_OAUTH_CLIENT_ID: pmm
+    GF_SMTP_USER: pmm@example.com
+  ```
+
+  Settings that aren't secrets, such as the OAuth client ID, stay in `pmmEnv`. `grafanaSettings` takes only Grafana settings (`GF_*`), and not the admin password, Grafana's secret key or its database password, which PMM Server passes to Grafana itself. With the Secret that the chart creates, map only `GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET: GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET`, from `secret.GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET`.
+
+  When the file reaches the pod another way, set the setting in `pmmEnv` as a `$__file{}` reference to it, for example `GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET: $__file{/etc/pmm/oauth/client-secret}` with a Secret mounted through `extraVolumes` and `extraVolumeMounts`.
 - If your Secret holds Grafana's secret key, for example under `GF_SECURITY_SECRET_KEY`, name that key in `secret.secretKeys.grafanaSecretKeyKey`. Otherwise the key no longer reaches Grafana, which then can't read the data source and contact point secrets it has stored.
 - The chart stops the install or upgrade in these cases:
     - `pmmEnv` sets a credential as an environment variable.
     - `pmmEnv.GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET` holds the client secret itself rather than a `$__file{}` reference.
+    - `secret.secretKeys.grafanaSettings` names a setting that Grafana doesn't read (upper-case `GF_<SECTION>_<KEY>`), that PMM Server passes to Grafana itself, or that the chart sets itself (the OAuth client ID, `GF_DATABASE_TYPE`, `_HOST`, `_NAME`, `_USER`), has an empty key, names a setting that `pmmEnv` also sets, is set without `secret.usePasswordFiles`, or, with `secret.create: true`, maps anything but the OAuth client secret, or maps it while the chart's Secret doesn't hold it.
     - `pmmEnv` sets the file variable of a credential that the chart mounts, such as `PMM_ADMIN_PASSWORD_FILE`. The chart sets that variable itself and its value wins, so the file you name would never be read. Only `PMM_GRAFANA_SECRET_KEY_FILE` is yours to set, while `secret.secretKeys.grafanaSecretKeyKey` is empty.
-    - The Secret lacks a key that `secret.secretKeys` names.
+    - The Secret lacks a key that `secret.secretKeys` or `secret.secretKeys.grafanaSettings` names.
     - `secret.secretKeys` names another key than the Secret that the chart creates (`secret.create: true`) uses, or names a key for Grafana's secret key, which that Secret doesn't hold.
     - The Secret has a `GF_SECURITY_SECRET_KEY` key and `secret.secretKeys.grafanaSecretKeyKey` is empty.
-    - A Secret you created holds other keys that reached PMM Server as environment variables, such as `GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET`. The message lists them. Set each one in `pmmEnv`, a secret as a `$__file{}` reference, or remove it from the Secret if PMM Server doesn't need it. The chart's own Secret can hold the OAuth client secret (`secret.GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET`): the chart refuses it the same way until `pmmEnv` passes it as a file reference.
+    - A Secret you created holds other keys that reached PMM Server as environment variables, such as `GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET`. The message lists them. Map each Grafana secret in `secret.secretKeys.grafanaSettings`, set each plain setting in `pmmEnv`, or remove the key from the Secret if PMM Server doesn't need it. The chart's own Secret can hold the OAuth client secret (`secret.GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET`): the chart refuses it the same way until `secret.secretKeys.grafanaSettings` maps it or `pmmEnv` passes it as a file reference. If Grafana doesn't use OAuth, the message gives the `kubectl patch` command that removes the key the chart keeps in its Secret.
     - `image.tag` is a PMM Server version before 3.12.0.
 
   The checks of a Secret you created need access to the cluster, so `helm template` and `offlineRender.enabled` skip them.
@@ -572,6 +589,7 @@ Switching to files doesn't change the credentials or remove the copies made whil
 | `secret.secretKeys.grafanaDbPasswordKey` | Key that holds the password of Grafana's PostgreSQL user. Read only with `secret.usePasswordFiles`, and not with `offlineRender.enabled`. | `GF_PASSWORD` |
 | `secret.secretKeys.clickhousePasswordKey` | Key that holds the ClickHouse password. Read only with `secret.usePasswordFiles`. | `PMM_CLICKHOUSE_PASSWORD` |
 | `secret.secretKeys.clickhouseDatasourcePasswordKey` | Key that holds the password of the read-only ClickHouse user of the Grafana data source. Read only with `secret.usePasswordFiles` and `offlineRender.enabled`. | `PMM_CLICKHOUSE_DATASOURCE_PASSWORD` |
+| `secret.secretKeys.grafanaSettings` | Grafana settings that hold a secret, such as `GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET`, each mapped to the key in the Secret that holds it. Set it only with `secret.usePasswordFiles`. See "Credentials as files". | `{}` |
 | `secret.secretKeys.vmPasswordKey` | Key that holds the VictoriaMetrics password. Read only with `secret.usePasswordFiles`. | `PMM_HA_VM_PASSWORD` |
 | `certs`               | Optional certificates, if not provided PMM would use generated self-signed certificates,                                                                                           | `{}`         |
 

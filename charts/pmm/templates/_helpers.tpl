@@ -181,7 +181,9 @@ secret.secretKeys as a dict, with defaults for the values it doesn't set.
 {{- end -}}
 {{- $_ := set $keys "adminPasswordKey" "PMM_ADMIN_PASSWORD" -}}
 {{- range $name, $key := .Values.secret.secretKeys | default dict -}}
+{{- if ne $name "grafanaSettings" -}}
 {{- $_ := set $keys $name ($key | default "" | toString) -}}
+{{- end -}}
 {{- end -}}
 {{- toYaml $keys -}}
 {{- end -}}
@@ -250,6 +252,27 @@ Mount path of the credential files the chart supplies with secret.usePasswordFil
 {{- end -}}
 
 {{/*
+secret.secretKeys.grafanaSettings as a dict of Grafana setting to key of the secret.name Secret, without the settings
+set to null.
+*/}}
+{{- define "pmm.grafanaSettings" -}}
+{{- $settings := dict -}}
+{{- range $name, $key := (.Values.secret.secretKeys | default dict).grafanaSettings | default dict -}}
+{{- if not (kindIs "invalid" $key) -}}
+{{- $_ := set $settings $name ($key | toString) -}}
+{{- end -}}
+{{- end -}}
+{{- toYaml $settings -}}
+{{- end -}}
+
+{{/*
+Mount path of the Grafana settings that secret.secretKeys.grafanaSettings supplies as files.
+*/}}
+{{- define "pmm.grafanaSettings.dir" -}}
+/etc/pmm/grafana-secrets
+{{- end -}}
+
+{{/*
 Fails on a secret.secretKeys.adminPasswordKey that can't work: an empty one, and one that renames the key of a Secret
 whose keys all become environment variables.
 */}}
@@ -268,9 +291,63 @@ whose keys all become environment variables.
 {{- end -}}
 
 {{/*
+Fails on secret.secretKeys.grafanaSettings entries that can't work.
+*/}}
+{{- define "pmm.grafanaSettings.validate" -}}
+{{- $settings := include "pmm.grafanaSettings" . | fromYaml -}}
+{{- if $settings -}}
+{{- if not .Values.secret.usePasswordFiles -}}
+{{- fail "secret.secretKeys.grafanaSettings is set, but secret.usePasswordFiles is false: the chart supplies Grafana settings as files only with secret.usePasswordFiles. Set secret.usePasswordFiles to true, or remove secret.secretKeys.grafanaSettings." -}}
+{{- end -}}
+{{- if not .Values.secret.name -}}
+{{- fail "secret.secretKeys.grafanaSettings is set, but secret.name is empty, so there is no Secret to mount the settings from. Name the Secret, or set each setting in pmmEnv as a $__file{} reference to a file that reaches the pod another way." -}}
+{{- end -}}
+{{- $owned := dict "GF_SECURITY_ADMIN_PASSWORD" "adminPasswordKey" "GF_SECURITY_SECRET_KEY" "grafanaSecretKeyKey" "GF_DATABASE_PASSWORD" "grafanaDbPasswordKey" -}}
+{{- $pmmEnv := dict -}}
+{{- range $name, $value := .Values.pmmEnv | default dict -}}
+{{- if not (kindIs "invalid" $value) -}}
+{{- $_ := set $pmmEnv $name $value -}}
+{{- end -}}
+{{- end -}}
+{{- range $name := keys $settings | sortAlpha -}}
+{{- $key := get $settings $name -}}
+{{- if not (regexMatch "^GF_[A-Z0-9_]+$" $name) -}}
+{{- fail (printf "secret.secretKeys.grafanaSettings names %s, which Grafana doesn't read: Grafana reads a setting from a variable named GF_<SECTION>_<KEY> in upper case, and only Grafana reads a $__file{} reference. Use a name such as GF_SMTP_PASSWORD." $name) -}}
+{{- end -}}
+{{- if hasKey $owned $name -}}
+{{- fail (printf "secret.secretKeys.grafanaSettings names %s, which PMM Server supplies to Grafana itself. Name its key in secret.secretKeys.%s instead." $name (get $owned $name)) -}}
+{{- end -}}
+{{- if not $key -}}
+{{- fail (printf "secret.secretKeys.grafanaSettings.%s is empty. Name the key of Secret %s that holds it, or remove the entry." $name $.Values.secret.name) -}}
+{{- end -}}
+{{- if hasKey $pmmEnv $name -}}
+{{- fail (printf "secret.secretKeys.grafanaSettings and pmmEnv both set %s, and the chart's setting takes precedence over pmmEnv. Remove pmmEnv.%s, or remove the secret.secretKeys.grafanaSettings entry if pmmEnv holds a $__file{} reference to a file that reaches the pod another way." $name $name) -}}
+{{- end -}}
+{{- if and $.Values.secret.create (or (ne $name "GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET") (ne $key "GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET")) -}}
+{{- fail (printf "secret.secretKeys.grafanaSettings maps %s to key %s, but the Secret the chart creates holds only the OAuth client secret, under GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET. Create the Secret yourself and set secret.create to false." $name $key) -}}
+{{- end -}}
+{{- end -}}
+{{- $existing := lookup "v1" "Secret" (include "pmm.namespace" .) .Values.secret.name -}}
+{{- $data := ($existing | default dict).data | default dict -}}
+{{- if .Values.secret.create -}}
+{{- if and (hasKey $settings "GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET") (not .Values.secret.GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET) (or (eq (include "pmm.secret.render" .) "true") (not (get $data "GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET"))) -}}
+{{- fail "secret.secretKeys.grafanaSettings maps GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET, but the Secret the chart creates doesn't hold the OAuth client secret. Set secret.GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET, or remove the entry." -}}
+{{- end -}}
+{{- else if $existing -}}
+{{- range $name := keys $settings | sortAlpha -}}
+{{- if not (get $data (get $settings $name)) -}}
+{{- fail (printf "Secret %s in namespace %s has no value under key %s, which secret.secretKeys.grafanaSettings names for %s. Add the key, or point the entry at the key that holds the setting." $.Values.secret.name (include "pmm.namespace" $) (get $settings $name) $name) -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+
+{{/*
 Fails on settings that can't work with secret.usePasswordFiles.
 */}}
 {{- define "pmm.passwordFiles.validate" -}}
+{{- include "pmm.grafanaSettings.validate" . -}}
 {{- if .Values.secret.usePasswordFiles -}}
 {{- $tag := toString (.Values.image.tag | default .Chart.AppVersion) -}}
 {{- $version := regexFind "^[0-9]+\\.[0-9]+(\\.[0-9]+)?" $tag -}}
@@ -330,6 +407,9 @@ Fails on settings that can't work with secret.usePasswordFiles.
 {{- fail (printf "secret.secretKeys.%s is %s, but the Secret the chart creates holds only the admin password. Create the Secret yourself and set secret.create to false, or leave secret.secretKeys.%s empty." $name $key $name) -}}
 {{- end -}}
 {{- end -}}
+{{- if and .Values.secret.GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET (not (hasKey $pmmEnv "GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET")) (not (hasKey (include "pmm.grafanaSettings" . | fromYaml) "GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET")) -}}
+{{- fail (printf "Secret %s holds the OAuth client secret (secret.GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET), which doesn't reach Grafana with secret.usePasswordFiles. Map it in secret.secretKeys.grafanaSettings as GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET: GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET, or set pmmEnv.GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET to a $__file{} reference to a file that reaches the pod another way. If Grafana doesn't use OAuth, remove secret.GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET." .Values.secret.name) -}}
+{{- end -}}
 {{- /* A render that can't read the cluster, such as helm template, sees no StatefulSet and skips this check. */ -}}
 {{- $statefulSet := lookup "apps/v1" "StatefulSet" (include "pmm.namespace" .) (include "pmm.fullname" .) -}}
 {{- if and (not .Release.IsInstall) $statefulSet (ne (include "pmm.secret.render" .) "true") (not (lookup "v1" "Secret" (include "pmm.namespace" .) .Values.secret.name)) -}}
@@ -341,6 +421,9 @@ Fails on settings that can't work with secret.usePasswordFiles.
 {{- end -}}
 {{- else if .Values.secret.name -}}
 {{- if not $mounted -}}
+{{- if include "pmm.grafanaSettings" . | fromYaml -}}
+{{- fail (printf "secret.name is %s, but secret.secretKeys names no credential to mount from it, and secret.secretKeys.grafanaSettings alone isn't enough. Name the key of at least one credential, such as secret.secretKeys.adminPasswordKey." .Values.secret.name) -}}
+{{- end -}}
 {{- fail (printf "secret.name is %s, but secret.secretKeys names no key to mount from it. Name the key that holds a credential, or set secret.name to empty when the credential files reach the pod another way." .Values.secret.name) -}}
 {{- end -}}
 {{- $secret := lookup "v1" "Secret" (include "pmm.namespace" .) .Values.secret.name -}}
@@ -353,7 +436,7 @@ Fails on settings that can't work with secret.usePasswordFiles.
 {{- fail (printf "Secret %s in namespace %s has no value under key %s, which secret.secretKeys names. Add the key, or point secret.secretKeys at the key that holds the credential." $.Values.secret.name (include "pmm.namespace" $) $key) -}}
 {{- end -}}
 {{- end -}}
-{{- $known := values $mounted -}}
+{{- $known := concat (values $mounted) (values (include "pmm.grafanaSettings" . | fromYaml)) -}}
 {{- $unmapped := list -}}
 {{- $credentials := list -}}
 {{- $others := list -}}
@@ -378,7 +461,7 @@ Fails on settings that can't work with secret.usePasswordFiles.
 {{- $message = printf "%s Name the key of each credential in secret.secretKeys: %s." $message (join ", " $credentials) -}}
 {{- end -}}
 {{- if $others -}}
-{{- $message = printf "%s Set each %s in pmmEnv: a plain setting by value, a secret as a file reference, such as GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET: $__file{/etc/pmm/oauth/client-secret}, with its Secret mounted through extraVolumes. Remove a key that PMM Server doesn't need from the Secret." $message (ternary "of the others" "one" (gt (len $credentials) 0)) -}}
+{{- $message = printf "%s Map each %s that holds a Grafana secret in secret.secretKeys.grafanaSettings, such as GF_SMTP_PASSWORD: <key>, and set each plain setting in pmmEnv by value. Remove a key that PMM Server doesn't need from the Secret." $message (ternary "of the others" "one" (gt (len $credentials) 0)) -}}
 {{- end -}}
 {{- fail $message -}}
 {{- end -}}
