@@ -276,8 +276,8 @@ secret:
   ##
   usePasswordFiles: false
   ## Keys of the `secret.name` Secret that PMM Server reads with `secret.usePasswordFiles`. The chart's other
-  ## components (VictoriaMetrics, PostgreSQL, ClickHouse, the PostgreSQL monitoring token Job) read the default key
-  ## names: keep those keys in the Secret, and give a key you rename the same value as its default key.
+  ## components (VictoriaMetrics, PostgreSQL, ClickHouse, the PostgreSQL monitoring token Job, the PMM Client) read
+  ## the default key names: keep those keys in the Secret, and give a key you rename the same value as its default key.
   ##
   secretKeys:
     ## @param secret.secretKeys.adminPasswordKey Key that holds the PMM admin password. Read only with `secret.usePasswordFiles`.

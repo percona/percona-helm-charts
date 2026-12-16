@@ -375,6 +375,9 @@ Fails on settings that can't work with secret.usePasswordFiles.
 {{- range $name := keys $fileOf | sortAlpha -}}
 {{- if hasKey $pmmEnv $name -}}
 {{- $credential := get $catalog (get $fileOf $name) -}}
+{{- if and $.Values.secret.create (ne $credential.secretKey "adminPasswordKey") -}}
+{{- fail (printf "pmmEnv.%s passes a credential as an environment variable, which secret.usePasswordFiles turns off. Remove it and supply the credential as a file: the Secret the chart creates holds only the admin password, so create the Secret yourself with the key, set secret.create to false and name the key in secret.secretKeys.%s, or set %s to a file that reaches the pod another way." $name $credential.secretKey $credential.fileVar) -}}
+{{- end -}}
 {{- fail (printf "pmmEnv.%s passes a credential as an environment variable, which secret.usePasswordFiles turns off. Remove it and supply the credential as a file, through secret.secretKeys.%s or %s." $name $credential.secretKey $credential.fileVar) -}}
 {{- end -}}
 {{- end -}}
