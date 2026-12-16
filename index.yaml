@@ -3957,6 +3957,26 @@ entries:
     version: 0.1.0
   pmm:
   - apiVersion: v2
+    appVersion: 3.12.0
+    created: "2026-12-16T17:32:58.841692095Z"
+    description: A Helm chart for Percona Monitoring and Management (PMM)
+    digest: 316c788ec117d49cc797f8f023828df76ca4613c92bc4e334a495eb781141b83
+    home: https://github.com/percona/pmm
+    icon: https://raw.githubusercontent.com/percona/pmm/v3/documentation/docs/assets/pmm-logo.png
+    keywords:
+    - PMM
+    - Monitoring
+    maintainers:
+    - email: tibor.korocz@percona.com
+      name: tibi
+    - email: alexander.demidoff@percona.com
+      name: alex
+    name: pmm
+    type: application
+    urls:
+    - https://github.com/percona/percona-helm-charts/releases/download/pmm-1.12.0/pmm-1.12.0.tgz
+    version: 1.12.0
+  - apiVersion: v2
     appVersion: 3.11.0
     created: "2026-11-26T15:17:01.365051244Z"
     description: A Helm chart for Percona Monitoring and Management (PMM)
@@ -5654,6 +5674,42 @@ entries:
     version: 0.1.0
   pmm-ha:
   - apiVersion: v2
+    appVersion: 3.12.0
+    created: "2026-12-16T17:32:59.130455119Z"
+    dependencies:
+    - name: haproxy
+      repository: https://haproxytech.github.io/helm-charts/
+      version: 1.24.0
+    - name: pg-db
+      repository: https://percona.github.io/percona-helm-charts/
+      version: 3.1.0
+    - condition: kube-state-metrics.enabled
+      name: kube-state-metrics
+      repository: https://prometheus-community.github.io/helm-charts
+      version: 7.0.1
+    - condition: prometheus-node-exporter.enabled
+      name: prometheus-node-exporter
+      repository: https://prometheus-community.github.io/helm-charts
+      version: 4.51.0
+    description: A Helm chart for Percona Monitoring and Management (PMM)
+    digest: 888eb9a647b365207e6dcfd88bda3152d3aaf1b7d1e891e922efe9deff91697f
+    home: https://github.com/percona/pmm
+    icon: https://raw.githubusercontent.com/percona/pmm/v3/documentation/docs/assets/pmm-logo.png
+    keywords:
+    - PMM
+    - Monitoring
+    kubeVersion: '>=1.32.0-0'
+    maintainers:
+    - email: tibor.korocz@percona.com
+      name: tibi
+    - email: alexander.demidoff@percona.com
+      name: alex
+    name: pmm-ha
+    type: application
+    urls:
+    - https://github.com/percona/percona-helm-charts/releases/download/pmm-ha-1.10.0/pmm-ha-1.10.0.tgz
+    version: 1.10.0
+  - apiVersion: v2
     appVersion: 3.11.0
     created: "2026-11-26T15:17:01.736202898Z"
     dependencies:
@@ -6007,6 +6063,41 @@ entries:
     - https://github.com/percona/percona-helm-charts/releases/download/pmm-ha-1.3.23/pmm-ha-1.3.23.tgz
     version: 1.3.23
   pmm-ha-dependencies:
+  - apiVersion: v2
+    appVersion: 1.0.0
+    created: "2026-12-16T17:32:59.423335561Z"
+    dependencies:
+    - condition: victoria-metrics-operator.enabled
+      name: victoria-metrics-operator
+      repository: https://victoriametrics.github.io/helm-charts/
+      version: 0.67.3
+    - condition: altinity-clickhouse-operator.enabled
+      name: altinity-clickhouse-operator
+      repository: https://helm.altinity.com
+      version: 0.27.3
+    - condition: pg-operator.enabled
+      name: pg-operator
+      repository: https://percona.github.io/percona-helm-charts/
+      version: 3.1.0
+    description: Kubernetes operators required for PMM HA deployment
+    digest: 036010b7e46c38aff9be3caad14d612214ce4d826e7c0fe3c70fba814dc612a9
+    home: https://github.com/percona/percona-helm-charts
+    icon: https://www.percona.com/sites/default/files/pmm-logo.png
+    keywords:
+    - PMM
+    - Operators
+    - Dependencies
+    kubeVersion: '>=1.32.0-0'
+    maintainers:
+    - email: tibor.korocz@percona.com
+      name: tibi
+    - email: alexander.demidoff@percona.com
+      name: alex
+    name: pmm-ha-dependencies
+    type: application
+    urls:
+    - https://github.com/percona/percona-helm-charts/releases/download/pmm-ha-dependencies-1.3.1/pmm-ha-dependencies-1.3.1.tgz
+    version: 1.3.1
   - apiVersion: v2
     appVersion: 1.0.0
     created: "2026-11-26T14:07:39.580744339Z"
@@ -10368,4 +10459,4 @@ entries:
     urls:
     - https://github.com/Percona-Lab/percona-helm-charts/releases/download/pxc-operator-0.1.5/pxc-operator-0.1.5.tgz
     version: 0.1.5
-generated: "2026-12-15T16:57:12.575474269Z"
+generated: "2026-12-16T17:32:59.424017587Z"
