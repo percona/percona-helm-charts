@@ -96,10 +96,47 @@ secret:
   ## To get password execute `kubectl get secret pmm-secret -o jsonpath='{.data.PMM_ADMIN_PASSWORD}' | base64 --decode`
   ##
   pmm_password: ""
+  ## @param secret.usePasswordFiles Give PMM Server its credentials as files mounted from the Secret instead of environment variables. Needs PMM Server 3.11.0 or later.
+  ## The Secret's other keys then don't reach the container as environment variables: see "Credentials as files" in the README.
+  ##
+  usePasswordFiles: false
+  secretKeys:
+    ## @param secret.secretKeys.adminPasswordKey Key in the Secret that holds the PMM admin password. A Secret you created (`secret.create: false`) needs `secret.usePasswordFiles` for any other key than the default: as an environment variable, PMM Server would write it to its log.
+    ##
+    adminPasswordKey: PMM_ADMIN_PASSWORD
+    ## @param secret.secretKeys.grafanaSecretKeyKey Key in the Secret that holds Grafana's secret key. Set it only with `secret.usePasswordFiles`. When empty, the chart mounts no file for Grafana's secret key.
+    ##
+    grafanaSecretKeyKey: ""
+    ## Only for an external PostgreSQL or ClickHouse: PMM Server doesn't apply these passwords to the built-in
+    ## databases, where a ClickHouse password other than the default breaks Query Analytics.
+    ##
+    ## @param secret.secretKeys.postgresPasswordKey Key in the Secret that holds the password of PMM Server's PostgreSQL user. Set it only with an external PostgreSQL and `secret.usePasswordFiles`. When empty, the chart mounts no file for this password.
+    ##
+    postgresPasswordKey: ""
+    ## @param secret.secretKeys.grafanaDbPasswordKey Key in the Secret that holds the password of Grafana's PostgreSQL user. Set it only with an external PostgreSQL and `secret.usePasswordFiles`. When empty, the chart mounts no file for this password.
+    ##
+    grafanaDbPasswordKey: ""
+    ## @param secret.secretKeys.clickhousePasswordKey Key in the Secret that holds the password of PMM Server's ClickHouse user. Set it only with an external ClickHouse and `secret.usePasswordFiles`. When empty, the chart mounts no file for this password.
+    ##
+    clickhousePasswordKey: ""
+    ## @param secret.secretKeys.clickhouseDatasourcePasswordKey Key in the Secret that holds the password of the read-only ClickHouse user of the Query Analytics data source. Set it only with an external ClickHouse and `secret.usePasswordFiles`. When empty, the chart mounts no file for this password.
+    ##
+    clickhouseDatasourcePasswordKey: ""
+    ## @param secret.secretKeys.vmPasswordKey Key in the Secret that holds the password of an external VictoriaMetrics, whose `pmmEnv.PMM_VM_URL` then has the username but no password. Set it only with `secret.usePasswordFiles` and PMM Server 3.12.0 or later. When empty, the chart mounts no file for this password.
+    ##
+    vmPasswordKey: ""
+    ## @param secret.secretKeys.grafanaSettings Grafana settings that hold a secret, such as `GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET` or `GF_SMTP_PASSWORD`, each mapped to the key in the Secret that holds it. Set it only with `secret.usePasswordFiles`. The chart mounts each key at `/etc/pmm/grafana-secrets/<setting>` and sets the setting to a `$__file{}` reference to it. Not for the admin password, Grafana's secret key or its database password, which have their own keys above.
+    ## E.g.
+    ## grafanaSettings:
+    ##   GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET: oauth-client-secret
+    ##   GF_SMTP_PASSWORD: smtp-password
+    ##
+    grafanaSettings: {}
   ##
   # GF_AUTH_GENERIC_OAUTH_CLIENT_ID optional client ID to integrate Grafana with internal iDP, requires other env defined as well under pmmEnv
   # GF_AUTH_GENERIC_OAUTH_CLIENT_ID:
   # GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET optional secret to integrate Grafana with internal iDP, requires other env defined as well under pmmEnv
+  # With secret.usePasswordFiles, also map it in secret.secretKeys.grafanaSettings as GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET: GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET
   # GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET:
 
 ## PMM encrypts the credentials of monitored services with a key stored at
