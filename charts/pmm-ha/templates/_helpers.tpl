@@ -1462,6 +1462,9 @@ Fails on settings that cannot work with secret.usePasswordFiles.
 {{- fail (printf "pmmEnv.%s passes a credential as an environment variable, which secret.usePasswordFiles turns off. Remove it. %s" $name $source) -}}
 {{- end -}}
 {{- end -}}
+{{- if and (hasKey $pmmEnv "GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET") (not (regexMatch "^\\$__file\\{.+\\}$" (get $pmmEnv "GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET" | toString))) -}}
+{{- fail "pmmEnv.GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET holds the OAuth client secret itself, so it would reach PMM Server as an environment variable, which secret.usePasswordFiles turns off. Set it to a file reference, such as $__file{/etc/pmm/oauth/client-secret}, with its Secret mounted through extraVolumes and extraVolumeMounts." -}}
+{{- end -}}
 {{- /* The file variables the StatefulSet sets in env, which win over the same variables from pmmEnv. */ -}}
 {{- $fileVars := dict "PMM_ADMIN_PASSWORD_FILE" "admin-password" "PMM_POSTGRES_PASSWORD_FILE" "postgres-password" "PMM_GRAFANA_DB_PASSWORD_FILE" "grafana-db-password" "PMM_CLICKHOUSE_PASSWORD_FILE" "clickhouse-password" "PMM_CLICKHOUSE_DATASOURCE_PASSWORD_FILE" "clickhouse-datasource-password" "PMM_VM_PASSWORD_FILE" "vm-password" -}}
 {{- if (include "pmm.secretKeys" . | fromYaml).grafanaSecretKeyKey -}}

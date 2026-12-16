@@ -304,6 +304,9 @@ Fails on settings that can't work with secret.usePasswordFiles.
 {{- if regexMatch "^[^:/?#]+://[^/?#]*:[^/?#]*@" (get $pmmEnv "PMM_VM_URL" | toString) -}}
 {{- fail "pmmEnv.PMM_VM_URL has a password, which secret.usePasswordFiles keeps out of the environment. Keep only the username in the URL and supply the password as a file, through secret.secretKeys.vmPasswordKey or PMM_VM_PASSWORD_FILE." -}}
 {{- end -}}
+{{- if and (hasKey $pmmEnv "GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET") (not (regexMatch "^\\$__file\\{.+\\}$" (get $pmmEnv "GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET" | toString))) -}}
+{{- fail "pmmEnv.GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET holds the OAuth client secret itself, so it would reach PMM Server as an environment variable, which secret.usePasswordFiles turns off. Set it to a file reference, such as $__file{/etc/pmm/oauth/client-secret}, with its Secret mounted through extraVolumes and extraVolumeMounts." -}}
+{{- end -}}
 {{- /* The StatefulSet sets the file variable of each file it mounts in env, which wins over the same variable from pmmEnv. */ -}}
 {{- if .Values.secret.name -}}
 {{- range $file, $key := $mounted -}}
