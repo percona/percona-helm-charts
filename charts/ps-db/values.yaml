@@ -169,6 +169,7 @@ mysql:
   #   whenUnsatisfiable: DoNotSchedule
 
   # expose:
+    # advertiseExternalAddress: false
     # allocateLoadBalancerNodePorts: false
     # enabled: true
     # type: ClusterIP
