@@ -14,6 +14,12 @@ maintainers:
     email: eleonora.zinchenko@percona.com
   - name: valmiranogueira
     email: valmira.nogueira@percona.com
+  - name: hors
+    email: slava.sarzhan@percona.com
+  - name: roman-lekh
+    email: roman.lekh@percona.com
+  - name: DhruthiKV
+    email: dhruthi.komarlu@percona.com
 keywords:
   - PostgreSQL
   - Operator
