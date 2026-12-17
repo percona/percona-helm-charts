@@ -14,7 +14,7 @@ image:
   repository: percona/pmm-server
   pullPolicy: IfNotPresent
   # Overrides the image tag whose default is the chart appVersion.
-  tag: "3.11.0"
+  tag: "3.12.0"
   imagePullSecrets: []
 
 ## PMM environment variables
@@ -164,7 +164,9 @@ kubectl:
 ## @section PMM Client
 ## Pre-provisions PMM Client pods to carry the monitoring load that the PMM Server pods should stay
 ## free of, such as remote databases, RDS and Azure instances. Each pod registers itself as a Node and can be
-## picked in the "Nodes" dropdown when adding a service.
+## picked in the "Nodes" dropdown when adding a service. A PMM Server which honours
+## PMM_PROTECTED_NODE_NAME_PREFIXES refuses to remove these Nodes while their pod is running, as that
+## strands the pod: scale pmmClient.replicas down instead, then remove the Nodes left behind.
 ## ref: https://docs.percona.com/percona-monitoring-and-management/3/install-pmm/install-pmm-client/index.html
 ##
 pmmClient:
@@ -182,12 +184,12 @@ pmmClient:
   fsGroup: 1002
   ## @param pmmClient.image.repository PMM Client image repository
   ## @param pmmClient.image.pullPolicy PMM Client image pull policy
-  ## @param pmmClient.image.tag PMM Client image tag, defaults to the chart appVersion
+  ## @param pmmClient.image.tag PMM Client image tag
   ##
   image:
     repository: percona/pmm-client
     pullPolicy: IfNotPresent
-    tag: "3.11.0"
+    tag: "3.12.0"
   ## @param pmmClient.forceRegistration Register the Node even when one with the same name exists
   ## Recovers a pod whose volume was lost while its Node is still registered in PMM. PMM Server then
   ## removes that Node with every Service configured on it, so keep this disabled otherwise.
@@ -269,6 +271,43 @@ secret:
   ## is the Grafana PostgreSQL database user password.
   ##
   pmm_password: ""
+  ## @param secret.usePasswordFiles Give PMM Server its credentials as files mounted from the Secrets that hold them instead of environment variables. Needs PMM Server 3.12.0 or later.
+  ## The `secret.name` Secret's other keys then don't reach PMM Server as environment variables: see "Credentials as files" in the README.
+  ##
+  usePasswordFiles: false
+  ## Keys of the `secret.name` Secret that PMM Server reads with `secret.usePasswordFiles`. The chart's other
+  ## components (VictoriaMetrics, PostgreSQL, ClickHouse, the PostgreSQL monitoring token Job, the PMM Client) read
+  ## the default key names: keep those keys in the Secret, and give a key you rename the same value as its default key.
+  ##
+  secretKeys:
+    ## @param secret.secretKeys.adminPasswordKey Key that holds the PMM admin password. Read only with `secret.usePasswordFiles`.
+    ##
+    adminPasswordKey: PMM_ADMIN_PASSWORD
+    ## @param secret.secretKeys.grafanaSecretKeyKey Key that holds Grafana's secret key. Set it only with `secret.usePasswordFiles`. When empty, the chart mounts no file for Grafana's secret key.
+    ##
+    grafanaSecretKeyKey: ""
+    ## @param secret.secretKeys.postgresPasswordKey Key that holds the password of PMM Server's PostgreSQL user. Read only with `secret.usePasswordFiles`, and not with `offlineRender.enabled`.
+    ##
+    postgresPasswordKey: PG_PASSWORD
+    ## @param secret.secretKeys.grafanaDbPasswordKey Key that holds the password of Grafana's PostgreSQL user. Read only with `secret.usePasswordFiles`, and not with `offlineRender.enabled`.
+    ##
+    grafanaDbPasswordKey: GF_PASSWORD
+    ## @param secret.secretKeys.clickhousePasswordKey Key that holds the ClickHouse password. Read only with `secret.usePasswordFiles`.
+    ##
+    clickhousePasswordKey: PMM_CLICKHOUSE_PASSWORD
+    ## @param secret.secretKeys.clickhouseDatasourcePasswordKey Key that holds the password of the read-only ClickHouse user of the Grafana data source. Read only with `secret.usePasswordFiles` and `offlineRender.enabled`.
+    ##
+    clickhouseDatasourcePasswordKey: PMM_CLICKHOUSE_DATASOURCE_PASSWORD
+    ## @param secret.secretKeys.vmPasswordKey Key that holds the VictoriaMetrics password. Read only with `secret.usePasswordFiles`.
+    ##
+    vmPasswordKey: PMM_HA_VM_PASSWORD
+    ## @param secret.secretKeys.grafanaSettings Grafana settings that hold a secret, such as `GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET` or `GF_SMTP_PASSWORD`, each mapped to the key in the Secret that holds it. Set it only with `secret.usePasswordFiles`. The chart mounts each key at `/etc/pmm/grafana-secrets/<setting>` and sets the setting to a `$__file{}` reference to it. Not for the admin password, Grafana's secret key or its database password, which have their own keys above.
+    ## E.g.
+    ## grafanaSettings:
+    ##   GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET: oauth-client-secret
+    ##   GF_SMTP_PASSWORD: smtp-password
+    ##
+    grafanaSettings: {}
   ##
   ## @param secret.clickhouse_user ClickHouse user. If not set, defaults to "clickhouse_pmm"
   ## When secret.create: true and this is empty, "clickhouse_pmm" is used.
@@ -339,6 +378,7 @@ secret:
   # GF_AUTH_GENERIC_OAUTH_CLIENT_ID optional client ID to integrate Grafana with internal iDP, requires other env defined as well under pmmEnv
   # GF_AUTH_GENERIC_OAUTH_CLIENT_ID:
   # GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET optional secret to integrate Grafana with internal iDP, requires other env defined as well under pmmEnv
+  # With secret.usePasswordFiles, also map it in secret.secretKeys.grafanaSettings as GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET: GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET
   # GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET:
 
 ## @section Offline render
@@ -668,8 +708,8 @@ clickhouse:
   ## @param clickhouse.datasource.password Password. Generated when empty, and kept across upgrades
   ##
   ## To get the credentials after install:
-  ##   kubectl get secret -n <namespace> pmm-ha-clickhouse-datasource -o jsonpath='{.data.PMM_CLICKHOUSE_DATASOURCE_PASSWORD}' | base64 --decode && echo
-  ## The secret is named after the chart fullname, so adjust it if your release name differs.
+  ##   kubectl get secret -n <namespace> <fullname>-clickhouse-datasource -o jsonpath='{.data.PMM_CLICKHOUSE_DATASOURCE_PASSWORD}' | base64 --decode && echo
+  ## <fullname> is pmm-ha for a release named pmm-ha.
   ##
   ## With offlineRender.enabled neither the chart-managed secret nor `password` is used: the password is
   ## the PMM_CLICKHOUSE_DATASOURCE_PASSWORD key of secret.name.
@@ -1230,7 +1270,9 @@ haproxy:
   ## @param haproxy.containerPorts.stat Unset so a LoadBalancer or NodePort Service does not publish the stats page
   ## The subchart publishes every containerPorts entry on the Service, and its defaults add
   ## http: 80 and stat: 1024, so both are nulled here. vmagent reaches the stats page and
-  ## /metrics through the headless pmm-ha-haproxy-stats Service instead.
+  ## /metrics through the headless pmm-ha-haproxy-stats Service instead. Helm 4 drops these nulls
+  ## unless you pass some haproxy value, so a default ClusterIP Service also lists 80 and 1024;
+  ## setting haproxy.service.type, which LoadBalancer and NodePort need, already avoids it.
   ##
   containerPorts:
     https: 443

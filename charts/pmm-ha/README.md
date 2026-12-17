@@ -380,7 +380,9 @@ set to, and the OpenShift overlay moves it to 8443 because `restricted-v2` canno
 Substitute that port for 443 everywhere below if you changed it.
 
 `pmm-ha-haproxy` publishes only that HTTPS port, so a `LoadBalancer` or `NodePort` service type
-does not expose the HAProxy stats page, which has no authentication. The page is read-only, and
+does not expose the HAProxy stats page, which has no authentication. (Helm 4 keeps the
+subchart's ports 80 and 1024 on the Service when you pass no `haproxy` value at all, which means
+the default `ClusterIP` type.) The page is read-only, and
 like any metrics endpoint it remains readable by anything that can reach the HAProxy pod IPs. To
 open it for debugging, port-forward to the stats Service and browse
 `http://localhost:1024/stats`. The command and URL use the defaults; substitute your
@@ -499,7 +501,7 @@ which PMM Server 3.10 and later answer with `502` (see the limitation above).
 | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |----------------------|
 | `image.repository`                   | PMM image repository                                                                                                                                                                                                                          | `percona/pmm-server` |
 | `image.pullPolicy`                   | PMM image pull policy                                                                                                                                                                                                                         | `IfNotPresent`       |
-| `image.tag`                          | PMM image tag (immutable tags are recommended)                                                                                                                                                                                                | `3.11.0`             |
+| `image.tag`                          | PMM image tag (immutable tags are recommended)                                                                                                                                                                                                | `3.12.0`             |
 | `image.imagePullSecrets`             | Global Docker registry secret names as an array                                                                                                                                                                                               | `[]`                 |
 | `pmmEnv.PMM_ENABLE_UPDATES`             | Enable a periodic check for new PMM versions as well as ability to apply upgrades using the UI (need to be disabled in k8s environment as updates rolled with helm/container update)                                                        | `0`                  |
 | `dataRetentionDays`                  | Data retention in whole days, applied to metrics and Query Analytics alike. The only way to set retention in HA. See [Data retention](#data-retention)                                                                                         | `30`                 |
@@ -528,7 +530,7 @@ which PMM Server 3.10 and later answer with `502` (see the limitation above).
 | `pmmClient.fsGroup`                  | Group that owns the PMM Client data volume. Ignored when `openshift` is `true` | `1002`                                                                                         |
 | `pmmClient.image.repository`         | PMM Client image repository                                      | `percona/pmm-client`                                                                           |
 | `pmmClient.image.pullPolicy`         | PMM Client image pull policy                                     | `IfNotPresent`                                                                                 |
-| `pmmClient.image.tag`                | PMM Client image tag, defaults to the chart appVersion           | `3.11.0`                                                                                        |
+| `pmmClient.image.tag`                | PMM Client image tag                                             | `3.12.0`                                                                                        |
 | `pmmClient.forceRegistration`        | Register the Node even when one with the same name exists (WARNING: PMM Server may remove the existing Node and its configured Services) | `false`                                                                                        |
 | `pmmClient.storage.size`             | Size of the volume holding the Agent identity and metrics buffer | `2Gi`                                                                                          |
 | `pmmClient.storage.storageClassName` | Storage class of that volume, cluster default if empty           | `""`                                                                                           |
@@ -537,6 +539,49 @@ which PMM Server 3.10 and later answer with `502` (see the limitation above).
 | `pmmClient.tolerations`              | Tolerations for the PMM Client pods                              | `[]`                                                                                           |
 | `pmmClient.affinity`                 | Affinity rules for the PMM Client pods                           | `{}`                                                                                           |
 
+
+### Credentials as files
+
+With `secret.usePasswordFiles: true`, the PMM Server container gets its credentials as files instead of environment variables:
+
+- The chart mounts each credential from the Secret that holds it, read-only and in memory, at `/etc/pmm/secrets`, and points PMM Server at each file with its file variable, such as `PMM_ADMIN_PASSWORD_FILE`. `secret.secretKeys` names the keys of the `secret.name` Secret that PMM Server reads. Change them only for a Secret you created: the Secret that the chart creates always uses the defaults. The chart's other components read the default key names: VictoriaMetrics, PostgreSQL, ClickHouse and, with `pg-db.pmm.enabled`, the Job that creates the PMM token for PostgreSQL monitoring, which signs in with `PMM_ADMIN_PASSWORD`, and the PMM Client, which registers with `PMM_ADMIN_PASSWORD`. Keep those keys in the Secret, and give a key you rename the same value as its default key: otherwise PMM Server and the other component use different passwords.
+- The files have mode 0440, so only root and the pod's group can read them. PMM Server runs with group 0 unless you set `podSecurityContext.runAsGroup`. If you set another group there, keep `podSecurityContext.fsGroup` set, as it is by default: without it, PMM Server can't read the files and the pod doesn't start. On OpenShift the cluster sets the group.
+- The Secret's keys no longer reach the PMM Server container as environment variables. Map each Grafana setting that holds a secret, such as the OAuth client secret or the SMTP password, to the key that holds it in `secret.secretKeys.grafanaSettings`. The chart mounts each key at `/etc/pmm/grafana-secrets/<setting>` and sets the setting to a `$__file{}` reference to that file:
+
+  ```yaml
+  secret:
+    usePasswordFiles: true
+    secretKeys:
+      grafanaSettings:
+        GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET: oauth-client-secret
+        GF_SMTP_PASSWORD: smtp-password
+  pmmEnv:
+    GF_AUTH_GENERIC_OAUTH_CLIENT_ID: pmm
+    GF_SMTP_USER: pmm@example.com
+  ```
+
+  Settings that aren't secrets, such as the OAuth client ID, stay in `pmmEnv`. `grafanaSettings` takes only Grafana settings (`GF_*`), and not the admin password, Grafana's secret key or its database password, which PMM Server passes to Grafana itself. With the Secret that the chart creates, map only `GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET: GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET`, from `secret.GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET`.
+
+  When the file reaches the pod another way, set the setting in `pmmEnv` as a `$__file{}` reference to it, for example `GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET: $__file{/etc/pmm/oauth/client-secret}` with a Secret mounted through `extraVolumes` and `extraVolumeMounts`.
+- If your Secret holds Grafana's secret key, for example under `GF_SECURITY_SECRET_KEY`, name that key in `secret.secretKeys.grafanaSecretKeyKey`. Otherwise the key no longer reaches Grafana, which then can't read the data source and contact point secrets it has stored.
+- The chart stops the install or upgrade in these cases:
+    - `pmmEnv` sets a credential as an environment variable.
+    - `pmmEnv.GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET` holds the client secret itself rather than a `$__file{}` reference.
+    - `secret.secretKeys.grafanaSettings` names a setting that Grafana doesn't read (upper-case `GF_<SECTION>_<KEY>`), that PMM Server passes to Grafana itself, or that the chart sets itself (the OAuth client ID, `GF_DATABASE_TYPE`, `_HOST`, `_NAME`, `_USER`), has an empty key, names a setting that `pmmEnv` also sets, is set without `secret.usePasswordFiles`, or, with `secret.create: true`, maps anything but the OAuth client secret, or maps it while the chart's Secret doesn't hold it.
+    - `pmmEnv` sets the file variable of a credential that the chart mounts, such as `PMM_ADMIN_PASSWORD_FILE`. The chart sets that variable itself and its value wins, so the file you name would never be read. Only `PMM_GRAFANA_SECRET_KEY_FILE` is yours to set, while `secret.secretKeys.grafanaSecretKeyKey` is empty.
+    - The Secret lacks a key that `secret.secretKeys` or `secret.secretKeys.grafanaSettings` names.
+    - `secret.secretKeys` names another key than the Secret that the chart creates (`secret.create: true`) uses, or names a key for Grafana's secret key, which that Secret doesn't hold.
+    - The Secret has a `GF_SECURITY_SECRET_KEY` key and `secret.secretKeys.grafanaSecretKeyKey` is empty.
+    - A Secret you created holds other keys that reached PMM Server as environment variables, such as `GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET`. The message lists them. Map each Grafana secret in `secret.secretKeys.grafanaSettings`, set each plain setting in `pmmEnv`, or remove the key from the Secret if PMM Server doesn't need it. The chart's own Secret can hold the OAuth client secret (`secret.GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET`): the chart refuses it the same way until `secret.secretKeys.grafanaSettings` maps it or `pmmEnv` passes it as a file reference. If Grafana doesn't use OAuth, the message gives the `kubectl patch` command that removes the key the chart keeps in its Secret.
+    - `image.tag` is a PMM Server version before 3.12.0.
+
+  The checks of a Secret you created need access to the cluster, so `helm template` and `offlineRender.enabled` skip them.
+
+  The chart compares `image.tag` only when it starts with a version number, such as `3.12.0` or `3.12`. It can't check any other tag, such as `3`, `latest` or one of your own: make sure that image is PMM Server 3.12.0 or later. An earlier version starts and reports ready, but its requests to VictoriaMetrics fail with 401.
+
+PMM Server reads the files when it starts. Restart it after you change a credential: `kubectl rollout restart statefulset <name>`.
+
+Switching to files doesn't change the credentials or remove the copies made while they were environment variables. To retire those, change the credentials after you switch.
 
 ### PMM secrets
 
@@ -548,6 +593,15 @@ which PMM Server 3.10 and later answer with `502` (see the limitation above).
 | `secret.requireExisting` | Fail the render when `secret.create` is false and the Secret is not in the cluster. Set to `false` for offline renders (`helm template`, `helm lint`, policy scans in CI), where `lookup` cannot reach a cluster; the two PostgreSQL credential Secrets derived from it are then left out of the render. | `true`       |
 | `offlineRender.enabled` | Render without reading the cluster, so the output of `helm template` is complete, identical on every render and safe to apply: for Argo CD and other `helm template` consumers. Unlike `secret.requireExisting=false`, which only lets lint and scans through, this renders something you can apply. See "Deploying with Argo CD". | `false` |
 | `secret.pmm_password` | Initial PMM password - it changes only on the first deployment, ignored if PMM was already provisioned. Only used when secret.create is true; with a manually created secret the PMM_ADMIN_PASSWORD key is required instead. | `""`         |
+| `secret.usePasswordFiles` | Give PMM Server its credentials as files mounted from the Secrets that hold them instead of environment variables. Needs PMM Server 3.12.0 or later. See "Credentials as files". | `false` |
+| `secret.secretKeys.adminPasswordKey` | Key that holds the PMM admin password. Read only with `secret.usePasswordFiles`. | `PMM_ADMIN_PASSWORD` |
+| `secret.secretKeys.grafanaSecretKeyKey` | Key that holds Grafana's secret key. Set it only with `secret.usePasswordFiles`. When empty, the chart mounts no file for Grafana's secret key. | `""` |
+| `secret.secretKeys.postgresPasswordKey` | Key that holds the password of PMM Server's PostgreSQL user. Read only with `secret.usePasswordFiles`, and not with `offlineRender.enabled`. | `PG_PASSWORD` |
+| `secret.secretKeys.grafanaDbPasswordKey` | Key that holds the password of Grafana's PostgreSQL user. Read only with `secret.usePasswordFiles`, and not with `offlineRender.enabled`. | `GF_PASSWORD` |
+| `secret.secretKeys.clickhousePasswordKey` | Key that holds the ClickHouse password. Read only with `secret.usePasswordFiles`. | `PMM_CLICKHOUSE_PASSWORD` |
+| `secret.secretKeys.clickhouseDatasourcePasswordKey` | Key that holds the password of the read-only ClickHouse user of the Grafana data source. Read only with `secret.usePasswordFiles` and `offlineRender.enabled`. | `PMM_CLICKHOUSE_DATASOURCE_PASSWORD` |
+| `secret.secretKeys.grafanaSettings` | Grafana settings that hold a secret, such as `GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET`, each mapped to the key in the Secret that holds it. Set it only with `secret.usePasswordFiles`. See "Credentials as files". | `{}` |
+| `secret.secretKeys.vmPasswordKey` | Key that holds the VictoriaMetrics password. Read only with `secret.usePasswordFiles`. | `PMM_HA_VM_PASSWORD` |
 | `certs`               | Optional certificates, if not provided PMM would use generated self-signed certificates,                                                                                           | `{}`         |
 
 
@@ -949,7 +1003,7 @@ What the chart creates, who reads it, and what happens to it on `helm upgrade` a
 | `gfuser-credentials`, `pmmuser-credentials` | chart (pre-install/upgrade hook) | the PostgreSQL passwords copied from `pmm-secret` | Percona PostgreSQL Operator, which sets the role passwords | re-copied from `pmm-secret` | kept |
 | `pg-encryption-key` | `pmm-secret-init-job` (pre-install hook) with kubectl | PMM's encryption key (a Tink keyset, which Helm cannot generate) | PMM Server, mounted read-only at `/etc/secrets/key` | untouched | kept on purpose, labelled `pmm.percona.com/lifecycle=kept-on-uninstall` when created by this chart version or later: what PMM encrypted in the database stays readable after a reinstall |
 | `<release>-pg-db-pmm-secret` | `pmm-token-init` Job with kubectl | PMM service-account token for the PostgreSQL pmm-client sidecar | Percona PostgreSQL Operator | validated, re-minted when it no longer authenticates | kept |
-| `<release>-clickhouse-datasource` | chart | read-only ClickHouse user for the Grafana data source | PMM Server env, ClickHouse `users.d` drop-in (SHA-256) | kept (looked up) | deleted, regenerated on reinstall |
+| `<fullname>-clickhouse-datasource` | chart | read-only ClickHouse user for the Grafana data source | PMM Server env, ClickHouse `users.d` drop-in (SHA-256) | kept (looked up) | deleted, regenerated on reinstall |
 | `<release>-vmauth-config` | chart | vmauth users file, copied from `pmm-secret` | vmauth | re-copied | deleted |
 | `haproxy-tls-secret` (`tls.pemSecretName`) | chart | HAProxy certificate and key | HAProxy | kept unless `tls.*` changed | deleted, regenerated on reinstall |
 | PostgreSQL, ClickHouse and VictoriaMetrics operator secrets | the operators | TLS material, internal users | the data stores | operator-managed | follow their CRs |
@@ -959,7 +1013,8 @@ Things to know:
 - Every key of a `pmm-secret` you created yourself is exposed to the PMM Server container as an
   environment variable (`envFrom`), on top of the keys the chart maps explicitly. That is how
   Grafana settings such as `GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET` reach Grafana - and also why the
-  Secret should hold nothing PMM does not need.
+  Secret should hold nothing PMM does not need. With `secret.usePasswordFiles` the keys are not
+  exposed this way: see "Credentials as files".
 - Helm stores every rendered manifest in its release Secrets, so `helm get manifest` and read
   access to `sh.helm.release.v1.*` Secrets reveal the chart-created Secrets above, including the
   vmauth users file. Treat access to the release namespace's Secrets as access to PMM.
@@ -1121,7 +1176,7 @@ helm upgrade pmm-ha -f values.yaml --namespace pmm percona/pmm-ha
 
 This will check updates in the repo and upgrade deployment if the updates are available. The rolling update strategy ensures zero-downtime upgrades.
 
-Helm installs CRDs only once and never upgrades them. If the operators came from an older `pmm-ha-dependencies` (for example 1.1.0, whose PerconaPGCluster CRD caps `postgresVersion` at 17), apply the current CRDs before upgrading, or the install fails with `spec.postgresVersion in body should be less than or equal to 17`:
+Helm installs CRDs only once and never upgrades them. If the operators came from an older `pmm-ha-dependencies` (for example 1.0.0, whose PerconaPGCluster CRD caps `postgresVersion` at 17), apply the current CRDs before upgrading, or the install fails with `spec.postgresVersion in body should be less than or equal to 17`:
 
 ```sh
 # use the pg-operator version your pmm-ha-dependencies release pins (3.1.0 in 1.2.0)
@@ -1322,7 +1377,7 @@ cannot write. On CSI volumes the kubelet re-owns the data on mount through `fsGr
 (`fsGroupChangePolicy: Always`); on hostPath or `local` volumes nothing does, and the ownership
 has to be fixed by hand.
 
-**Upgrading from 1.8.x or older.** The VictoriaMetrics pods change from root to uid 65534
+**Upgrading from 1.6.x or older.** The VictoriaMetrics pods change from root to uid 65534
 (`victoriaMetrics.useStrictSecurity`), and `vmstorage` keeps data on a volume that root wrote.
 On CSI storage that supports `fsGroup` (most cloud and Ceph drivers) the kubelet re-owns that
 data on the first mount and the upgrade needs nothing from you. On hostPath and `local` volumes,
@@ -1348,7 +1403,7 @@ samples were lost. PMM Server, PMM Client, HAProxy, PostgreSQL and the operators
 ClickHouse and Keeper move to uid 101, but their entrypoint had already chowned the data to
 101 while running as root, so they restart cleanly.
 
-Custom scrape jobs also need a look when upgrading from 1.8.x: vmagent no longer runs under a
+Custom scrape jobs also need a look when upgrading from 1.6.x: vmagent no longer runs under a
 cluster-wide ClusterRole, so a job in `victoriaMetrics.vmagent.scrapeConfigs` that discovers
 outside the release namespace needs `victoriaMetrics.vmagent.rbac.extraClusterRules` (see
 Privileges above).
@@ -1621,7 +1676,19 @@ helm upgrade pmm-ha percona/pmm-ha --namespace pmm \
   --set victoriaMetrics.vmselect.replicaCount=3 \
   --set victoriaMetrics.vminsert.replicaCount=3 \
   --set victoriaMetrics.vmstorage.replicaCount=5
+
+# Scale the PMM Client pods which carry the delegated monitoring
+helm upgrade pmm-ha percona/pmm-ha --namespace pmm \
+  --version <chart-version> --reuse-values \
+  --set pmmClient.replicas=5
 ```
+
+Each PMM Client pod is registered in PMM as a Node named `<namespace>-<pod name>`, such
+as `pmm-pmm-ha-client-0`, and PMM Server does not let it be removed from the Inventory
+while the pod is running: that would leave the pod monitoring nothing, and remove every
+Service added to that Node. After scaling the PMM Client pods down, remove the Nodes of
+the pods that are gone from the Inventory, together with the Services on them. Move
+those Services to another Node first if they are still needed.
 
 #### Monitoring PMM HA Health
 
