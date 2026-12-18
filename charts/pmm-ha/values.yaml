@@ -1894,7 +1894,9 @@ victoriaMetrics:
     ## @param victoriaMetrics.vmagent.podAnnotations Annotations for vmagent pods
     podAnnotations: {}
     ## @param victoriaMetrics.vmagent.extraArgs Extra arguments for vmagent
-    extraArgs: {}
+    extraArgs:
+      ## Upstream default 16MiB, which a large cluster's kube-apiserver /metrics outgrows; PMM's own vmagents use 64MiB.
+      promscrape.maxScrapeSize: "64MiB"
     ## @param victoriaMetrics.vmagent.scrapeConfigs Scrape configurations for VMAgent
     ## Can be used to configure Kubernetes service discovery, static targets, etc.
     ## Example:
