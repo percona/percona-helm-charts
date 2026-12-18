@@ -168,6 +168,14 @@ elsewhere, disabling those jobs is the cheapest saving available. Keep the
 `kubelet` job: the disk checks in [When a volume fills up](#when-a-volume-fills-up)
 read it.
 
+The `kube-apiserver` response grows with the number of CRDs and API objects, and
+on OpenShift or a cluster with many operators it can pass vmagent's upstream
+limit of 16MiB per scrape. The chart allows 64MiB with `promscrape.maxScrapeSize`
+in `victoriaMetrics.vmagent.extraArgs`. A larger response marks the target down
+(`up=0`), and vmagent logs that it `exceeds -promscrape.maxScrapeSize`: raise the
+limit, or set `victoriaMetrics.vmagent.scrapeApiserver: false` if you don't need
+the API server's metrics.
+
 ClickHouse's own `system.*` log tables are also worth attention: on a lightly
 loaded install they were measured at 17x the size of the actual Query Analytics
 data. Setting a TTL on them, or disabling `trace_log` and

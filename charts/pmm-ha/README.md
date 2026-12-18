@@ -716,6 +716,7 @@ to change on OpenShift.
 | `victoriaMetrics.vmagent.rbac.create`  | Give vmagent its own ServiceAccount and the RBAC its scrape jobs need; with `false` the operator creates them and kubelet/cAdvisor scraping gets 403 | `true` |
 | `victoriaMetrics.vmagent.rbac.extraClusterRules` | Rules appended to vmagent's ClusterRole, for `scrapeConfigs` that discover outside the release namespace | `[]` |
 | `victoriaMetrics.vmagent.rbac.extraRules` | Rules appended to vmagent's Role in the release namespace | `[]` |
+| `victoriaMetrics.vmagent.extraArgs` | Extra vmagent flags. `promscrape.maxScrapeSize` is the largest response vmagent accepts from a target; a bigger one marks the target down (see [SIZING.md](docs/SIZING.md#reducing-the-baseline)) | `promscrape.maxScrapeSize: 64MiB` |
 | `pgDbPmmSidecarPatched`                 | Acknowledge the manual security-context patch for the PostgreSQL PMM sidecar, which lets the chart install into a `restricted` namespace (see [Pod security](#pod-security)) | `false` |
 
 ### Node exporter source parameters

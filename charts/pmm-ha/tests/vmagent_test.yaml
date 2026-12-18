@@ -1,0 +1,22 @@
+suite: pmm-ha vmagent scrape size limit
+templates:
+  - templates/vmagent.yaml
+release:
+  name: smoke
+  namespace: pmm
+tests:
+  - it: allows scrapes up to the 64MiB PMM's own vmagents allow
+    asserts:
+      - equal:
+          path: spec.extraArgs["promscrape.maxScrapeSize"]
+          value: 64MiB
+
+  - it: keeps the limit next to the extra arguments a user sets
+    set:
+      victoriaMetrics.vmagent.extraArgs.loggerLevel: WARN
+    asserts:
+      - equal:
+          path: spec.extraArgs
+          value:
+            promscrape.maxScrapeSize: 64MiB
+            loggerLevel: WARN
