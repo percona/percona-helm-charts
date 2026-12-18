@@ -20,3 +20,12 @@ tests:
           value:
             promscrape.maxScrapeSize: 64MiB
             loggerLevel: WARN
+
+  - it: lets a user raise the limit
+    set:
+      victoriaMetrics.vmagent.extraArgs:
+        promscrape.maxScrapeSize: 256MiB
+    asserts:
+      - equal:
+          path: spec.extraArgs["promscrape.maxScrapeSize"]
+          value: 256MiB
