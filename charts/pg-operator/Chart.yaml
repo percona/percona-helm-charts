@@ -2,8 +2,8 @@ apiVersion: v2
 name: pg-operator
 description: 'A Helm chart to deploy the Percona Operator for PostgreSQL'
 type: application
-version: 3.1.1
-appVersion: 3.1.1
+version: 3.1.2
+appVersion: 3.1.2
 home: https://docs.percona.com/percona-operator-for-postgresql/2.0/
 maintainers:
   - name: nmarukovich
@@ -14,6 +14,12 @@ maintainers:
     email: eleonora.zinchenko@percona.com
   - name: valmiranogueira
     email: valmira.nogueira@percona.com
+  - name: hors
+    email: slava.sarzhan@percona.com
+  - name: roman-lekh
+    email: roman.lekh@percona.com
+  - name: DhruthiKV
+    email: dhruthi.komarlu@percona.com
 keywords:
   - PostgreSQL
   - Operator
