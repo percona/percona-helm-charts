@@ -70,9 +70,9 @@ spec:
             cat "$METRICS_PATH"/restore_metrics.prom 2>/dev/null
             cat "$METRICS_PATH"/prune_metrics.prom 2>/dev/null
             true'
-            # vmagent replicas scrape at the same instant and a one-connection nc loop resets all
-            # but one (up ~0.5 with two), so python3 serves each scrape on its own thread; nc is the
-            # fallback. Metrics only, so deliberately not a readiness condition.
+            # More than one vmagent replica scrapes at the same instant and a one-connection nc loop
+            # resets all but one (up ~0.5 with two), so python3 serves each scrape on its own thread;
+            # nc is the fallback. Metrics only, so deliberately not a readiness condition.
             if command -v python3 >/dev/null 2>&1; then
               echo "metrics listener: python3"
               python3 -c '

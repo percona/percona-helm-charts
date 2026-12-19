@@ -824,12 +824,13 @@ components (PMM, ClickHouse, VictoriaMetrics, PostgreSQL) use pod anti-affinity;
 topology spread constraint, so it can be scaled beyond the number of worker nodes at the cost of
 co-locating replicas.
 
-The chart's vmagent, which scrapes these components and the Kubernetes nodes, is the exception: it
-runs one replica, because a second one would scrape every target again and VictoriaMetrics would
-store many samples twice. It moves to another node 30 seconds after Kubernetes marks its node
-unreachable, and these infrastructure metrics have a gap until it starts there. PMM Clients send
-their metrics through their own vmagents, so the metrics of the monitored databases are not
-affected.
+The chart's vmagent, which scrapes HAProxy, ClickHouse, the VictoriaMetrics components and the
+Kubernetes nodes and API server, is the exception: it runs one replica, because a second one would
+scrape every target again and VictoriaMetrics would store many samples twice. It moves to another
+node 30 seconds after Kubernetes marks its node unreachable. While it is down, these infrastructure
+metrics have a gap that also loses the samples it had not sent yet, and the alerts that read them,
+the one for vmagent itself included, stay normal instead of firing. PMM Clients send their metrics
+through their own vmagents, so the metrics of the monitored databases are not affected.
 
 Patroni's [DCS failsafe mode](https://patroni.readthedocs.io/en/latest/dcs_failsafe_mode.html) is
 enabled, so a Kubernetes API outage does not demote a PostgreSQL primary that can still reach every

@@ -1889,7 +1889,7 @@ victoriaMetrics:
                 matchLabels:
                   app.kubernetes.io/name: vmagent
     ## @param victoriaMetrics.vmagent.tolerations Tolerations for vmagent pods
-    ## Moves vmagent off a failed node after 30s instead of Kubernetes' default 300s. A list set
+    ## Moves vmagent off a failed node after 30s instead of Kubernetes' default 300s; a list set
     ## here replaces these two, so copy them into it.
     tolerations:
       - key: node.kubernetes.io/unreachable
