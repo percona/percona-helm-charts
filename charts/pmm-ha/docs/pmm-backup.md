@@ -2231,7 +2231,7 @@ Metrics files are stored on the PVC (`/backups/.metrics/`), so they survive pod 
 ### Metrics listener
 
 The metrics endpoint is served by `python3` (`http.server.ThreadingHTTPServer`), one thread per
-scrape. Both vmagent replicas scrape the pod at the same instant; the previous BusyBox `nc` loop
-served one connection at a time and reset the other, so `up{job="backup-metrics"}` averaged 0.5.
-An image without `python3` falls back to that `nc` loop (the pod log says which one runs), with
-the same limitation.
+scrape. With more than one vmagent replica (`victoriaMetrics.vmagent.replicaCount`), the replicas
+scrape the pod at the same instant. An image without `python3` falls back to a BusyBox `nc` loop
+(the pod log says which one runs), which serves one connection at a time and resets the others, so
+with two replicas `up{job="backup-metrics"}` averages 0.5.

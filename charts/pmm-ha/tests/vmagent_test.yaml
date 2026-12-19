@@ -1,10 +1,30 @@
-suite: pmm-ha vmagent scrape size limit
+suite: pmm-ha vmagent
 templates:
   - templates/vmagent.yaml
 release:
   name: smoke
   namespace: pmm
 tests:
+  - it: runs one replica, so each target is scraped once
+    asserts:
+      - equal:
+          path: spec.replicaCount
+          value: 1
+
+  - it: moves off a failed node after 30s instead of Kubernetes' default 300s
+    asserts:
+      - equal:
+          path: spec.tolerations
+          value:
+            - key: node.kubernetes.io/unreachable
+              operator: Exists
+              effect: NoExecute
+              tolerationSeconds: 30
+            - key: node.kubernetes.io/not-ready
+              operator: Exists
+              effect: NoExecute
+              tolerationSeconds: 30
+
   - it: allows scrapes up to the 64MiB PMM's own vmagents allow
     asserts:
       - equal:

@@ -1842,7 +1842,8 @@ victoriaMetrics:
     ## @param victoriaMetrics.vmagent.enabled Enable VMAgent for metrics scraping
     enabled: true
     ## @param victoriaMetrics.vmagent.replicaCount Number of vmagent replicas
-    replicaCount: 2
+    ## Each replica scrapes every target, and VictoriaMetrics keeps the copies whose timestamps differ.
+    replicaCount: 1
     ## @param victoriaMetrics.vmagent.scrapeApiserver Scrape the Kubernetes apiserver
     ## Its endpoints live in the `default` namespace, so this also creates a Role and RoleBinding
     ## there. Set false where the release may not touch `default`, e.g. an Argo CD project that
@@ -1888,7 +1889,17 @@ victoriaMetrics:
                 matchLabels:
                   app.kubernetes.io/name: vmagent
     ## @param victoriaMetrics.vmagent.tolerations Tolerations for vmagent pods
-    tolerations: []
+    ## Moves vmagent off a failed node after 30s instead of Kubernetes' default 300s. A list set
+    ## here replaces these two, so copy them into it.
+    tolerations:
+      - key: node.kubernetes.io/unreachable
+        operator: Exists
+        effect: NoExecute
+        tolerationSeconds: 30
+      - key: node.kubernetes.io/not-ready
+        operator: Exists
+        effect: NoExecute
+        tolerationSeconds: 30
     ## @param victoriaMetrics.vmagent.nodeSelector Node selector for vmagent pods
     nodeSelector: {}
     ## @param victoriaMetrics.vmagent.podAnnotations Annotations for vmagent pods

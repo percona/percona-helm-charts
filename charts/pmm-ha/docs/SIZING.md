@@ -79,7 +79,7 @@ Values are `request → limit` for CPU and memory, and PVC size per pod.
 | **vmstorage** ×3 | 500m→2 · 2Gi→4Gi · 50Gi | 1→4 · 6Gi→12Gi · 200Gi | 2→8 · 12Gi→24Gi · 400Gi |
 | **vmselect** | ×2 · 500m→2 · 1Gi→4Gi | ×2 · 1→4 · 2Gi→8Gi | ×3 · 2→8 · 4Gi→16Gi |
 | **vmauth** | ×2 · 100m→500m · 128Mi→512Mi | ×2 · 300m→1 · 256Mi→1Gi | ×3 · 500m→4 · 512Mi→2Gi |
-| **vmagent** ×2 | 250m→1 · 512Mi→1Gi | unchanged | unchanged |
+| **vmagent** ×1 | 250m→1 · 512Mi→1Gi | unchanged | unchanged |
 | **ClickHouse** ×3 | 1→4 · 4Gi→8Gi · 50Gi | 2→6 · 8Gi→16Gi · 200Gi | 4→8 · 16Gi→32Gi · 400Gi |
 | **CH Keeper** ×3 | 250m→1 · 512Mi→1Gi · 5Gi | unchanged · 5Gi | unchanged · 10Gi |
 | **PostgreSQL** ×3 | 500m→2 · 1Gi→4Gi · 10Gi | 1→4 · 2Gi→8Gi · 30Gi | 2→4 · 4Gi→16Gi · 50Gi |

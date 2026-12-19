@@ -717,6 +717,8 @@ to change on OpenShift.
 | `victoriaMetrics.vmagent.rbac.extraClusterRules` | Rules appended to vmagent's ClusterRole, for `scrapeConfigs` that discover outside the release namespace | `[]` |
 | `victoriaMetrics.vmagent.rbac.extraRules` | Rules appended to vmagent's Role in the release namespace | `[]` |
 | `victoriaMetrics.vmagent.extraArgs` | Extra vmagent flags. `promscrape.maxScrapeSize` is the largest response vmagent accepts from a target; a bigger one marks the target down (see [SIZING.md](docs/SIZING.md#reducing-the-baseline)) | `promscrape.maxScrapeSize: 64MiB` |
+| `victoriaMetrics.vmagent.replicaCount` | vmagent replicas. Each replica scrapes every target, and VictoriaMetrics keeps the copies whose timestamps differ, so a second replica stores many samples twice | `1` |
+| `victoriaMetrics.vmagent.tolerations` | Tolerations for the vmagent pods. The default moves vmagent off an unreachable or not-ready node after 30s instead of Kubernetes' 300s. A list you set replaces it, so copy those two entries into yours | `node.kubernetes.io/unreachable` and `node.kubernetes.io/not-ready`, `NoExecute`, `tolerationSeconds: 30` |
 | `pgDbPmmSidecarPatched`                 | Acknowledge the manual security-context patch for the PostgreSQL PMM sidecar, which lets the chart install into a `restricted` namespace (see [Pod security](#pod-security)) | `false` |
 
 ### Node exporter source parameters
@@ -821,6 +823,13 @@ All components are scheduled to spread across different nodes for maximum resili
 components (PMM, ClickHouse, VictoriaMetrics, PostgreSQL) use pod anti-affinity; HAProxy uses a soft
 topology spread constraint, so it can be scaled beyond the number of worker nodes at the cost of
 co-locating replicas.
+
+The chart's vmagent, which scrapes these components and the Kubernetes nodes, is the exception: it
+runs one replica, because a second one would scrape every target again and VictoriaMetrics would
+store many samples twice. It moves to another node 30 seconds after Kubernetes marks its node
+unreachable, and these infrastructure metrics have a gap until it starts there. PMM Clients send
+their metrics through their own vmagents, so the metrics of the monitored databases are not
+affected.
 
 Patroni's [DCS failsafe mode](https://patroni.readthedocs.io/en/latest/dcs_failsafe_mode.html) is
 enabled, so a Kubernetes API outage does not demote a PostgreSQL primary that can still reach every

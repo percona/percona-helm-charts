@@ -152,7 +152,7 @@ tests:
       - failedTemplate:
           errorPattern: "centralBackupStorage.enabled needs clickhouse.backup.enabled and victoriaMetrics.vmstorage.backup.enabled"
 
-  - it: serves metrics with a thread per scrape (two vmagent replicas scrape at the same instant)
+  - it: serves metrics with a thread per scrape (vmagent replicas scrape at the same instant)
     asserts:
       - matchRegex:
           path: spec.template.spec.containers[0].command[2]
