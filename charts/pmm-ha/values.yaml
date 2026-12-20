@@ -1840,6 +1840,7 @@ victoriaMetrics:
   ## Credentials are read from pmm-secret (PMM_HA_VM_USERNAME/PMM_HA_VM_PASSWORD)
   vmagent:
     ## @param victoriaMetrics.vmagent.enabled Enable VMAgent for metrics scraping
+    ## With false, PMM also drops its built-in alert for this vmagent going missing.
     enabled: true
     ## @param victoriaMetrics.vmagent.replicaCount Number of vmagent replicas
     ## Each replica scrapes every target, and VictoriaMetrics keeps the copies whose timestamps differ.
