@@ -245,6 +245,24 @@ true
 {{- end -}}
 
 {{/*
+Whether to render the certs.name Secret: on install, or on upgrade unless a Secret of that name exists that the
+release doesn't own.
+*/}}
+{{- define "pmm.certs.render" -}}
+{{- if .Values.certs.name -}}
+{{- $secret := lookup "v1" "Secret" (include "pmm.namespace" .) .Values.certs.name -}}
+{{- if or .Release.IsInstall (not $secret) -}}
+true
+{{- else -}}
+{{- $annotations := $secret.metadata.annotations | default dict -}}
+{{- if and (eq (get $annotations "meta.helm.sh/release-name") .Release.Name) (eq (get $annotations "meta.helm.sh/release-namespace") .Release.Namespace) -}}
+true
+{{- end -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+
+{{/*
 Mount path of the credential files the chart supplies with secret.usePasswordFiles.
 */}}
 {{- define "pmm.passwordFiles.dir" -}}
