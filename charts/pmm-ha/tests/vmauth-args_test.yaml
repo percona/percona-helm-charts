@@ -1,0 +1,41 @@
+# vmauth has to hold a whole dashboard query. If it holds only the start, unread bytes stay on
+# the connection and the next query sent on it fails with "400 Bad Request" (PMM-15733).
+suite: pmm-ha vmauth arguments
+templates:
+  - templates/vmauth.yaml
+release:
+  name: smoke
+  namespace: pmm
+set:
+  offlineRender.enabled: true
+tests:
+  - it: holds request bodies up to 2MB and keeps the other default arguments
+    documentSelector: {path: kind, value: VMAuth}
+    asserts:
+      - equal:
+          path: spec.extraArgs
+          value:
+            maxConcurrentPerUserRequests: "1000"
+            maxRequestBodySizeToRetry: 2MB
+            configCheckInterval: 30s
+
+  - it: keeps the default when the user sets another argument
+    documentSelector: {path: kind, value: VMAuth}
+    set:
+      victoriaMetrics.vmauth.extraArgs.loggerLevel: WARN
+    asserts:
+      - equal:
+          path: spec.extraArgs.maxRequestBodySizeToRetry
+          value: 2MB
+      - equal:
+          path: spec.extraArgs.loggerLevel
+          value: WARN
+
+  - it: lets the user set another size
+    documentSelector: {path: kind, value: VMAuth}
+    set:
+      victoriaMetrics.vmauth.extraArgs.maxRequestBodySizeToRetry: 4MB
+    asserts:
+      - equal:
+          path: spec.extraArgs.maxRequestBodySizeToRetry
+          value: 4MB

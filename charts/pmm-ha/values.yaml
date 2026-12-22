@@ -1827,6 +1827,21 @@ victoriaMetrics:
       ## to vmauth's global maxConcurrentRequests default instead, leaving that global limit -
       ## which does protect vmauth itself from OOM - as the only ceiling.
       maxConcurrentPerUserRequests: "1000"
+      ## The largest request body that vmauth holds whole and can send again. The upstream
+      ## default is 16KiB, but a dashboard with "All" selected names every node in its queries:
+      ## the largest are about 800KB at 1,000 nodes. A body that vmauth does not hold whole
+      ## can cause two errors, both "response from prometheus couldn't be parsed" in Grafana
+      ## (PMM-15733):
+      ## - vmselect answers query_exemplars without reading the body. The rest of it stays on
+      ##   the connection, and the next query sent there, of any size, gets "400 Bad Request".
+      ## - when a connection to vmselect breaks, vmauth cannot send the query again and
+      ##   answers "503 cannot proxy the request".
+      ## 2MB, because vmselect accepts queries up to 1MB (search.maxQueryLen above) and form
+      ## encoding makes them longer. Larger fleets reach search.maxQueryLen first, at about
+      ## 1,300 nodes with names of about 40 characters (estimate); above it, queries fail with
+      ## "too long query". Raise this value and the vmauth memory limit together with it.
+      ## Metric writes are held in memory as well: see docs/SIZING.md.
+      maxRequestBodySizeToRetry: "2MB"
       ## vmauth reads -auth.config at startup and then only on SIGHUP or /-/reload. The
       ## operator mounts the chart's config Secret but does not watch it, so a helm upgrade
       ## that adds a route or changes the credentials updates the file, not the running
