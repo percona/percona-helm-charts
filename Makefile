@@ -30,7 +30,7 @@ helm-unittest:
 	$(HELM) plugin list 2>/dev/null | grep -q '^unittest' || $(HELM) plugin install https://github.com/helm-unittest/helm-unittest.git
 
 .PHONY: test
-test: test-pxc-operator test-pxc-db test-pmm-ha test-ps-operator test-ps-db test-psmdb-operator test-psmdb-operator-crds test-psmdb-db
+test: test-pxc-operator test-pxc-db test-pmm-ha test-ps-operator test-ps-db test-psmdb-operator test-psmdb-operator-crds test-psmdb-db test-pmm-backup
 
 .PHONY: test-pxc-operator
 test-pxc-operator:
