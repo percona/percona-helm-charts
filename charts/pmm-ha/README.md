@@ -674,10 +674,10 @@ haproxy:
 
 **Before you upgrade to chart 1.10.1 or later:** `haproxy.enabled` and `tls.enabled` are removed, because PMM HA can't run without HAProxy and its certificate. The chart fails the render if either is `false`. If you set one of them to `false` and created `haproxy-tls-secret` yourself, also set `tls.manualSecret: true`.
 
-Deleting the setting from your values file isn't enough when you upgrade with `--reuse-values` or `--reset-then-reuse-values`, because Helm keeps the old value in the release. Set it to `true` instead, which the chart accepts:
+Deleting the setting from your values file isn't enough when you upgrade with `--reuse-values` or `--reset-then-reuse-values`, because Helm keeps the old value in the release. Set it to `true` instead, which the chart accepts. Replace `<chart-version>` with the version you upgrade to, because Helm otherwise picks the newest chart in the repository:
 
 ```sh
-helm upgrade pmm-ha percona/pmm-ha --namespace pmm --reset-then-reuse-values --set haproxy.enabled=true --set tls.enabled=true
+helm upgrade pmm-ha percona/pmm-ha --namespace pmm --version <chart-version> --reset-then-reuse-values --set haproxy.enabled=true --set tls.enabled=true
 ```
 
 
