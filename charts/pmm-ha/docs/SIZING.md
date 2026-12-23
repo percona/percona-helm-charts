@@ -79,7 +79,7 @@ Values are `request → limit` for CPU and memory, and PVC size per pod.
 | **vmstorage** ×3 | 500m→2 · 2Gi→4Gi · 50Gi | 1→4 · 6Gi→12Gi · 200Gi | 2→8 · 12Gi→24Gi · 400Gi |
 | **vmselect** | ×2 · 500m→2 · 1Gi→4Gi | ×2 · 1→4 · 2Gi→8Gi | ×3 · 2→8 · 4Gi→16Gi |
 | **vmauth** | ×2 · 100m→500m · 128Mi→512Mi | ×2 · 300m→1 · 256Mi→1Gi | ×3 · 500m→4 · 512Mi→2Gi |
-| **vmagent** ×2 | 250m→1 · 512Mi→1Gi | unchanged | unchanged |
+| **vmagent** ×1 | 250m→1 · 512Mi→1Gi | unchanged | unchanged |
 | **ClickHouse** ×3 | 1→4 · 4Gi→8Gi · 50Gi | 2→6 · 8Gi→16Gi · 200Gi | 4→8 · 16Gi→32Gi · 400Gi |
 | **CH Keeper** ×3 | 250m→1 · 512Mi→1Gi · 5Gi | unchanged · 5Gi | unchanged · 10Gi |
 | **PostgreSQL** ×3 | 500m→2 · 1Gi→4Gi · 10Gi | 1→4 · 2Gi→8Gi · 30Gi | 2→4 · 4Gi→16Gi · 50Gi |
@@ -167,6 +167,22 @@ comparable to 30 monitored nodes. If you already collect Kubernetes metrics
 elsewhere, disabling those jobs is the cheapest saving available. Keep the
 `kubelet` job: the disk checks in [When a volume fills up](#when-a-volume-fills-up)
 read it.
+
+The `kube-apiserver` response grows with the number of CRDs and API objects, and so
+does the `kubelet` one on k3s, which includes the API server's metrics. On OpenShift
+or a cluster with many operators it can pass vmagent's upstream limit of 16MiB per
+scrape. The chart allows 64MiB with `promscrape.maxScrapeSize` in
+`victoriaMetrics.vmagent.extraArgs`. A larger response marks the target down
+(`up=0`), and vmagent logs that it `exceeds -promscrape.maxScrapeSize`. To raise
+the limit, escape the dot in the key and pass the value as a string:
+
+```sh
+helm upgrade ... --set-string 'victoriaMetrics.vmagent.extraArgs.promscrape\.maxScrapeSize=128MiB'
+```
+
+A response that size carries many series: a 27MB API server response was 188,000
+samples per scrape. If you don't need the API server's metrics, set
+`victoriaMetrics.vmagent.scrapeApiserver: false` instead.
 
 ClickHouse's own `system.*` log tables are also worth attention: on a lightly
 loaded install they were measured at 17x the size of the actual Query Analytics

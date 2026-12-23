@@ -389,6 +389,9 @@ spec:
               value: {{ include "pmm.postgres.addr" . | quote }}
             - name: PMM_HA_PEERS
               value: "{{ include "pmm.haPeers" . }}"
+            # PMM's built-in alert for this chart's vmagent going missing only applies while it runs.
+            - name: PMM_HA_VMAGENT_ENABLED
+              value: {{ and .Values.victoriaMetrics.enabled .Values.victoriaMetrics.vmagent.enabled | quote }}
             {{- if index .Values "pg-db" "pmm" "enabled" }}
             # Let PMM know of dedicated nodes that must not be used for monitoring other services.
             - name: PMM_INTERNAL_NODE_NAME_PREFIXES

@@ -1,0 +1,34 @@
+# PMM provisions its built-in alert for this chart's vmagent going missing only while that vmagent runs.
+suite: pmm-ha vmagent alert gate
+templates:
+  - templates/statefulset.yaml
+  - templates/configmap.yaml
+  - templates/clickhouse-datasource-secret.yaml
+release:
+  name: pmm-ha
+  namespace: pmm
+tests:
+  - it: tells PMM that the chart runs its vmagent
+    template: templates/statefulset.yaml
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: PMM_HA_VMAGENT_ENABLED, value: "true"}
+
+  - it: tells PMM when the chart's vmagent is turned off
+    template: templates/statefulset.yaml
+    set:
+      victoriaMetrics.vmagent.enabled: false
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: PMM_HA_VMAGENT_ENABLED, value: "false"}
+
+  - it: tells PMM when VictoriaMetrics, and with it the chart's vmagent, is turned off
+    template: templates/statefulset.yaml
+    set:
+      victoriaMetrics.enabled: false
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: {name: PMM_HA_VMAGENT_ENABLED, value: "false"}

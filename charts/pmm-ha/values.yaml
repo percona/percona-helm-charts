@@ -1840,9 +1840,11 @@ victoriaMetrics:
   ## Credentials are read from pmm-secret (PMM_HA_VM_USERNAME/PMM_HA_VM_PASSWORD)
   vmagent:
     ## @param victoriaMetrics.vmagent.enabled Enable VMAgent for metrics scraping
+    ## With false, PMM also drops its built-in alert for this vmagent going missing.
     enabled: true
     ## @param victoriaMetrics.vmagent.replicaCount Number of vmagent replicas
-    replicaCount: 2
+    ## Each replica scrapes every target, and VictoriaMetrics keeps the copies whose timestamps differ.
+    replicaCount: 1
     ## @param victoriaMetrics.vmagent.scrapeApiserver Scrape the Kubernetes apiserver
     ## Its endpoints live in the `default` namespace, so this also creates a Role and RoleBinding
     ## there. Set false where the release may not touch `default`, e.g. an Argo CD project that
@@ -1888,13 +1890,25 @@ victoriaMetrics:
                 matchLabels:
                   app.kubernetes.io/name: vmagent
     ## @param victoriaMetrics.vmagent.tolerations Tolerations for vmagent pods
-    tolerations: []
+    ## Moves vmagent off a failed node after 30s instead of Kubernetes' default 300s; a list set
+    ## here replaces these two, so copy them into it.
+    tolerations:
+      - key: node.kubernetes.io/unreachable
+        operator: Exists
+        effect: NoExecute
+        tolerationSeconds: 30
+      - key: node.kubernetes.io/not-ready
+        operator: Exists
+        effect: NoExecute
+        tolerationSeconds: 30
     ## @param victoriaMetrics.vmagent.nodeSelector Node selector for vmagent pods
     nodeSelector: {}
     ## @param victoriaMetrics.vmagent.podAnnotations Annotations for vmagent pods
     podAnnotations: {}
     ## @param victoriaMetrics.vmagent.extraArgs Extra arguments for vmagent
-    extraArgs: {}
+    extraArgs:
+      ## Upstream default 16MiB, which a large cluster's kube-apiserver /metrics outgrows; PMM's own vmagents use 64MiB.
+      promscrape.maxScrapeSize: "64MiB"
     ## @param victoriaMetrics.vmagent.scrapeConfigs Scrape configurations for VMAgent
     ## Can be used to configure Kubernetes service discovery, static targets, etc.
     ## Example:
