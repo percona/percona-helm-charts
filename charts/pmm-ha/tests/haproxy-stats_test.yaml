@@ -85,15 +85,6 @@ tests:
           path: spec.template.metadata.labels["app.kubernetes.io/name"]
           value: lb
 
-  # The haproxy dependency has no condition, so haproxy.enabled does not remove HAProxy, and
-  # gating the Service on it would only stop vmagent from finding the running pods.
-  - it: is rendered regardless of haproxy.enabled
-    template: templates/haproxy-stats-service.yaml
-    set: {haproxy.enabled: false}
-    asserts:
-      - hasDocuments:
-          count: 1
-
   - it: is not rendered when stats are disabled
     template: templates/haproxy-stats-service.yaml
     set: {haproxy.monitoring.stats.enabled: false}

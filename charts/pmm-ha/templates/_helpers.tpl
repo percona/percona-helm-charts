@@ -125,10 +125,34 @@ exists carrying no data at all.
 {{- end -}}
 
 {{/*
+HAProxy always runs and always mounts its certificate, through haproxy.mountedSecrets. That is a
+subchart value, so it cannot follow tls.pemSecretName. Refuse the values that leave HAProxy without
+the secret: its pods would stay in ContainerCreating behind an install that reports success.
+haproxy.enabled and tls.enabled no longer exist, but --reuse-values still carries true from older
+releases, so only false is refused.
+
 tls.secretFormat describes a certificate secret the chart does not create itself.
 Called from statefulset.yaml, which always renders.
 */}}
 {{- define "pmm.tls.validate" -}}
+{{- if eq (toString .Values.haproxy.enabled) "false" -}}
+{{- fail "haproxy.enabled was removed: PMM HA requires HAProxy, the only component that routes to the leader. Remove haproxy.enabled from your values. On an upgrade, also pass --reset-then-reuse-values --set haproxy.enabled=true: Helm can reuse the old value stored in the release, and --set alone drops the other stored values. If you create the certificate secret yourself, set tls.manualSecret=true." -}}
+{{- end -}}
+{{- if eq (toString .Values.tls.enabled) "false" -}}
+{{- fail "tls.enabled was removed: HAProxy always terminates TLS. Remove tls.enabled from your values. On an upgrade, also pass --reset-then-reuse-values --set tls.enabled=true: Helm can reuse the old value stored in the release, and --set alone drops the other stored values. If you create the certificate secret yourself, set tls.manualSecret=true." -}}
+{{- end -}}
+{{- $pemName := .Values.tls.pemSecretName -}}
+{{- if ne $pemName "haproxy-tls-secret" -}}
+{{- $mounted := list -}}
+{{- range .Values.haproxy.mountedSecrets -}}
+{{- if eq (trimSuffix "/" (toString .mountPath)) "/etc/haproxy/certs" -}}
+{{- $mounted = append $mounted .secretName -}}
+{{- end -}}
+{{- end -}}
+{{- if not (has $pemName $mounted) -}}
+{{- fail (printf "tls.pemSecretName is %q, but HAProxy does not mount that secret at /etc/haproxy/certs. haproxy.mountedSecrets must name the same secret. Set the whole entry, because Helm replaces lists.\n\nhaproxy:\n  mountedSecrets:\n    - volumeName: ssl-certificate\n      secretName: %s\n      mountPath: /etc/haproxy/certs\n" $pemName $pemName) -}}
+{{- end -}}
+{{- end -}}
 {{- $format := .Values.tls.secretFormat | default "pem" -}}
 {{- if not (has $format (list "pem" "kubernetes.io/tls")) -}}
 {{- fail (printf "tls.secretFormat must be \"pem\" or \"kubernetes.io/tls\", got %q" $format) -}}
@@ -147,8 +171,8 @@ Called from statefulset.yaml, which always renders.
 */}}
 {{- define "pmm.offlineRender.validate" -}}
 {{- if .Values.offlineRender.enabled -}}
-{{- if and .Values.haproxy.enabled .Values.tls.enabled (not .Values.tls.manualSecret) .Values.tls.existingTLSSecret -}}
-{{- fail (printf "tls.existingTLSSecret is not used with offlineRender.enabled: the chart does not create %q, so it has nothing to copy the certificate into. Point tls.pemSecretName at %q and set tls.secretFormat=kubernetes.io/tls, and unset tls.existingTLSSecret." .Values.tls.pemSecretName .Values.tls.existingTLSSecret) -}}
+{{- if and (not .Values.tls.manualSecret) .Values.tls.existingTLSSecret -}}
+{{- fail (printf "tls.existingTLSSecret is not used with offlineRender.enabled: the chart does not create %q, so it has nothing to copy the certificate into. Point tls.pemSecretName and the secretName in haproxy.mountedSecrets at %q, set tls.secretFormat=kubernetes.io/tls and unset tls.existingTLSSecret." .Values.tls.pemSecretName .Values.tls.existingTLSSecret) -}}
 {{- end -}}
 {{- if .Values.secret.create -}}
 {{- fail "offlineRender.enabled requires secret.create=false: secret.create generates passwords at render time, and an offline render cannot see the ones it generated before, so every Argo CD refresh would rotate them. Create the secret out of band (External Secrets, Sealed Secrets, SOPS or kubectl) before the first sync." -}}

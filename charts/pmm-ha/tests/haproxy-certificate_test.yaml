@@ -1,0 +1,122 @@
+# HAProxy mounts its certificate through haproxy.mountedSecrets, a subchart value that cannot follow
+# tls.pemSecretName. A setting that leaves it without the secret must fail the render: the pods would
+# stay in ContainerCreating behind an install that reports success.
+suite: pmm-ha HAProxy certificate
+templates:
+  - templates/statefulset.yaml
+  - templates/configmap.yaml
+  - templates/clickhouse-datasource-secret.yaml
+  - templates/haproxy-tls-secret.yaml
+  - charts/haproxy/templates/deployment.yaml
+  - charts/haproxy/templates/configmap.yaml
+release:
+  name: smoke
+  namespace: pmm
+set:
+  secret.requireExisting: false
+tests:
+  - it: creates the secret that HAProxy mounts
+    asserts:
+      - equal: {path: metadata.name, value: haproxy-tls-secret}
+        template: templates/haproxy-tls-secret.yaml
+      - contains:
+          path: spec.template.spec.volumes
+          content: {name: ssl-certificate, secret: {secretName: haproxy-tls-secret}}
+        template: charts/haproxy/templates/deployment.yaml
+
+  - it: refuses haproxy.enabled=false
+    template: templates/statefulset.yaml
+    set: {haproxy.enabled: false}
+    asserts:
+      - failedTemplate: {errorPattern: "PMM HA requires HAProxy.*--reset-then-reuse-values --set haproxy.enabled=true.*tls.manualSecret=true"}
+
+  - it: refuses haproxy.enabled="false"
+    template: templates/statefulset.yaml
+    set: {haproxy.enabled: "false"}
+    asserts:
+      - failedTemplate: {errorPattern: "PMM HA requires HAProxy.*--reset-then-reuse-values --set haproxy.enabled=true.*tls.manualSecret=true"}
+
+  - it: refuses tls.enabled=false
+    template: templates/statefulset.yaml
+    set: {tls.enabled: false}
+    asserts:
+      - failedTemplate: {errorPattern: "HAProxy always terminates TLS.*--reset-then-reuse-values --set tls.enabled=true.*tls.manualSecret=true"}
+
+  - it: refuses tls.enabled="false"
+    template: templates/statefulset.yaml
+    set: {tls.enabled: "false"}
+    asserts:
+      - failedTemplate: {errorPattern: "HAProxy always terminates TLS.*--reset-then-reuse-values --set tls.enabled=true.*tls.manualSecret=true"}
+
+  - it: accepts true, which the values of an older release still carry
+    template: templates/haproxy-tls-secret.yaml
+    set: {haproxy.enabled: true, tls.enabled: true}
+    asserts:
+      - hasDocuments: {count: 1}
+
+  # helm-unittest drops the first line of a multi-line message, the one that says what is wrong, so
+  # these cases match the haproxy.mountedSecrets entry below it.
+  - it: refuses a tls.pemSecretName that HAProxy does not mount
+    template: templates/statefulset.yaml
+    set: {tls.pemSecretName: pmm-ha-pem}
+    asserts:
+      - failedTemplate: {errorPattern: "mountedSecrets:\\s+- volumeName: ssl-certificate\\s+secretName: pmm-ha-pem\\s+mountPath: /etc/haproxy/certs"}
+
+  - it: refuses it for a secret the user creates
+    template: templates/statefulset.yaml
+    set: {tls.pemSecretName: my-cert, tls.manualSecret: true}
+    asserts:
+      - failedTemplate: {errorPattern: "mountedSecrets:\\s+- volumeName: ssl-certificate\\s+secretName: my-cert"}
+
+  - it: refuses it for an offline render
+    template: templates/statefulset.yaml
+    set: {tls.pemSecretName: my-cert, offlineRender.enabled: true}
+    asserts:
+      - failedTemplate: {errorPattern: "mountedSecrets:\\s+- volumeName: ssl-certificate\\s+secretName: my-cert"}
+
+  - it: refuses the right name at another mount path
+    template: templates/statefulset.yaml
+    set:
+      tls.pemSecretName: pmm-ha-pem
+      haproxy.mountedSecrets:
+        - {volumeName: ssl-certificate, secretName: pmm-ha-pem, mountPath: /etc/other}
+    asserts:
+      - failedTemplate: {errorPattern: "mountedSecrets:\\s+- volumeName: ssl-certificate\\s+secretName: pmm-ha-pem"}
+
+  - it: names haproxy.mountedSecrets when an offline render refuses tls.existingTLSSecret
+    template: templates/statefulset.yaml
+    set: {tls.existingTLSSecret: my-tls, offlineRender.enabled: true}
+    asserts:
+      - failedTemplate: {errorPattern: "tls.existingTLSSecret is not used with offlineRender.enabled.*haproxy.mountedSecrets"}
+
+  - it: creates and mounts a custom tls.pemSecretName
+    set:
+      tls.pemSecretName: pmm-ha-pem
+      haproxy.mountedSecrets:
+        - {volumeName: ssl-certificate, secretName: pmm-ha-pem, mountPath: /etc/haproxy/certs}
+    asserts:
+      - equal: {path: metadata.name, value: pmm-ha-pem}
+        template: templates/haproxy-tls-secret.yaml
+      - contains:
+          path: spec.template.spec.volumes
+          content: {name: ssl-certificate, secret: {secretName: pmm-ha-pem}}
+        template: charts/haproxy/templates/deployment.yaml
+
+  - it: accepts a mountPath with a trailing slash
+    template: templates/haproxy-tls-secret.yaml
+    set:
+      tls.pemSecretName: pmm-ha-pem
+      haproxy.mountedSecrets:
+        - {volumeName: ssl-certificate, secretName: pmm-ha-pem, mountPath: /etc/haproxy/certs/}
+    asserts:
+      - equal: {path: metadata.name, value: pmm-ha-pem}
+
+  - it: accepts your own secret in haproxy.mountedSecrets with the default tls.pemSecretName
+    set:
+      haproxy.mountedSecrets:
+        - {volumeName: ssl-certificate, secretName: my-cert, mountPath: /etc/haproxy/certs}
+    asserts:
+      - contains:
+          path: spec.template.spec.volumes
+          content: {name: ssl-certificate, secret: {secretName: my-cert}}
+        template: charts/haproxy/templates/deployment.yaml
