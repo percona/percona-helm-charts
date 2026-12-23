@@ -158,6 +158,49 @@ vmstorage is the exception: VictoriaMetrics sizes its internal caches from the
 cgroup memory limit, so a very wide gap there causes node overcommit and an OOM
 kill under load. Keep its request within roughly 2x of its limit.
 
+### vmauth holds request bodies in memory
+
+vmauth holds request bodies of up to 2 MB whole in memory, metric writes
+included, until each request is answered (`maxRequestBodySizeToRetry` in
+`victoriaMetrics.vmauth.extraArgs`). Its memory use therefore follows the number
+and size of the requests in flight. Measured peaks of one vmauth pod, each load
+on its own:
+
+| Requests at the same time | Peak memory |
+| --- | --- |
+| 250 dashboard queries of 790 KB, the largest at 1,000 nodes | 426 MiB |
+| 1,000 metric writes of 200 KB | 491 MiB |
+
+Each load alone fits the default limit of 512Mi, the second one only just. Writes
+and queries in flight at the same time need about the memory of both: in a
+separate test outside Kubernetes, 750 of these writes with 250 of these queries
+reached about 850 MiB. Larger writes need more as well. For such loads, set
+`victoriaMetrics.vmauth.resources.limits.memory` to 1Gi or more; the 500 and 1000
+node profiles set 1Gi and 2Gi.
+
+Do not lower `maxRequestBodySizeToRetry` to save memory. A query that vmauth does
+not hold whole causes two problems:
+
+- vmauth cannot send it again, so it fails when a connection to vmselect breaks.
+- Part of it can stay on the connection from PMM. The next query on that
+  connection, even a small one, then gets `400 Bad Request`.
+
+### Query length above about 1,300 nodes
+
+With "All" selected, a dashboard query names every node, so it grows with the
+number of nodes and the length of their names. The limit reached first is
+`search.maxQueryLen` in `victoriaMetrics.vmselect.extraArgs`, 1 MB by default. By
+estimate, the largest *Home* query reaches it at about 1,300 nodes with names of
+about 40 characters. Longer queries fail with `too long query`.
+
+If you raise `search.maxQueryLen`, vmauth receives larger bodies. Keep
+`maxRequestBodySizeToRetry` well above it, because form encoding makes a query
+longer, and raise the vmauth memory limit too.
+
+Exemplar requests carry the same query text, but `search.maxQueryLen` does not
+apply to them. By estimate, the largest one on *Home* passes 2 MB at about 3,200
+nodes. Above that, raise `maxRequestBodySizeToRetry` in any case.
+
 ## Reducing the baseline
 
 The chart's own vmagent scrapes `kubelet`, `cAdvisor`, `kube-apiserver` and
