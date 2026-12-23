@@ -629,6 +629,58 @@ Switching to files doesn't change the credentials or remove the copies made whil
 | `haproxy.bufsize`             | HAProxy `tune.bufsize` in bytes: the largest request header block accepted. Keep it above the pmm-server nginx 64 KiB header limit | `131072`    |
 
 
+### HAProxy TLS certificate
+
+HAProxy always terminates TLS. By default the chart generates a self-signed certificate, stores it in the Secret `haproxy-tls-secret`, and HAProxy mounts that Secret.
+
+| Name                    | Description                                                                                                     | Value       |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------- | ----------- |
+| `tls.existingTLSSecret` | Name of a `kubernetes.io/tls` Secret with your certificate, in the release namespace. The chart copies it into `tls.pemSecretName` in the format HAProxy reads. Not used with `tls.manualSecret`. Without it, `offlineRender.enabled` refuses this value | `""` |
+| `tls.manualSecret`      | Set to `true` to create the Secret `tls.pemSecretName` yourself. The chart then creates no certificate Secret   | `false`     |
+| `tls.pemSecretName`     | Name of the certificate Secret. For a custom name, set `haproxy.mountedSecrets` too, as shown below             | `haproxy-tls-secret` |
+| `tls.secretFormat`      | Format of a Secret that you create: `pem` (one key, `pmm.pem`, with the certificate followed by the key) or `kubernetes.io/tls` (`tls.crt` and `tls.key`). `kubernetes.io/tls` needs `tls.manualSecret` or `offlineRender.enabled` | `pem` |
+| `tls.cn`                | Common name of the generated certificate                                                                        | `pmm.local` |
+| `tls.dnsNames`          | DNS names of the generated certificate                                                                          | `["pmm.local", "*.pmm.local", "localhost"]` |
+| `tls.validityDays`      | Days the generated certificate is valid                                                                         | `1825`      |
+| `tls.forceRegenerate`   | Change this number to generate the certificate again, or to copy `tls.existingTLSSecret` again                  | `0`         |
+
+To use your own certificate, set `tls.existingTLSSecret` and keep the other values at their defaults.
+
+To give the certificate Secret another name, set the name in `tls.pemSecretName` and in `haproxy.mountedSecrets`. The chart fails the render when HAProxy doesn't mount the Secret that a custom `tls.pemSecretName` names. Set the whole entry, because Helm replaces lists:
+
+```yaml
+tls:
+  pemSecretName: pmm-ha-pem
+haproxy:
+  mountedSecrets:
+    - volumeName: ssl-certificate
+      secretName: pmm-ha-pem
+      mountPath: /etc/haproxy/certs
+```
+
+To have HAProxy mount a `kubernetes.io/tls` Secret that you create, for example with cert-manager, also set `tls.manualSecret` and `tls.secretFormat`:
+
+```yaml
+tls:
+  manualSecret: true
+  secretFormat: kubernetes.io/tls
+  pemSecretName: my-cert
+haproxy:
+  mountedSecrets:
+    - volumeName: ssl-certificate
+      secretName: my-cert
+      mountPath: /etc/haproxy/certs
+```
+
+**Before you upgrade to chart 1.10.1 or later:** `haproxy.enabled` and `tls.enabled` are removed, because PMM HA can't run without HAProxy and its certificate. The chart fails the render if either is `false`. If you set one of them to `false` and created `haproxy-tls-secret` yourself, also set `tls.manualSecret: true`.
+
+Deleting the setting from your values file isn't enough when you upgrade with `--reuse-values` or `--reset-then-reuse-values`, because Helm keeps the old value in the release. Set it to `true` instead, which the chart accepts. Replace `<chart-version>` with the version you upgrade to, because Helm otherwise picks the newest chart in the repository:
+
+```sh
+helm upgrade pmm-ha percona/pmm-ha --namespace pmm --version <chart-version> --reset-then-reuse-values --set haproxy.enabled=true --set tls.enabled=true
+```
+
+
 ### Data-plane version pins
 
 The chart pins the version of every bundled data store explicitly. Left unpinned, these are
@@ -1067,7 +1119,10 @@ Before the first sync, in the release namespace:
    kubectl -n pmm create secret tls haproxy-tls-secret --cert=tls.crt --key=tls.key
    ```
 
-   `tls.existingTLSSecret` fails the render: point `tls.pemSecretName` at that secret instead.
+   To use a secret with another name, set that name in `tls.pemSecretName` and in
+   `haproxy.mountedSecrets`, see [HAProxy TLS certificate](#haproxy-tls-certificate).
+   `tls.existingTLSSecret` fails the render: name that secret in these two values instead,
+   and set `tls.secretFormat: kubernetes.io/tls`.
    `tls.cn`, `tls.dnsNames`, `tls.validityDays` and `tls.forceRegenerate` are not used.
 
 Install `pmm-ha-dependencies` as its own application first and let it become healthy: the

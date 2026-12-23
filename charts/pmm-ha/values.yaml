@@ -406,8 +406,9 @@ secret:
 ##     GF_PASSWORD in the secret are not used.
 ##   - vmauth is configured through a VMUser whose password references PMM_HA_VM_PASSWORD.
 ##   - The HAProxy certificate secret (tls.pemSecretName) is never rendered: create it, or let
-##     cert-manager create it with tls.secretFormat=kubernetes.io/tls. tls.existingTLSSecret is
-##     refused, and tls.cn, tls.dnsNames, tls.validityDays and tls.forceRegenerate are not used.
+##     cert-manager create it with tls.secretFormat=kubernetes.io/tls. Under a custom name, set the
+##     same name in haproxy.mountedSecrets. tls.existingTLSSecret is refused, and tls.cn,
+##     tls.dnsNames, tls.validityDays and tls.forceRegenerate are not used.
 ##   - The pg-encryption-key Job is an ordinary resource with a hashed name, not a pre-install hook.
 ## The checks that need the cluster (missing secret keys, VictoriaMetrics credential characters, a
 ## "restricted" namespace, the central backup PVC's access mode) are skipped, because they cannot be
@@ -1252,8 +1253,6 @@ haproxy:
   config: ""
   configmap:
     enabled: false
-  # HAProxy dependency configuration
-  enabled: true
   # Number of HAProxy replicas
   replicaCount: 3
 
@@ -1394,7 +1393,8 @@ haproxy:
   # Disable default ConfigMap creation - we create our own
   configMap:
     enabled: false
-  # Mount SSL certificate
+  # Mount SSL certificate. A custom tls.pemSecretName must be named here too, or the render fails.
+  # Set the whole entry, because Helm replaces lists.
   mountedSecrets:
     - volumeName: ssl-certificate
       secretName: haproxy-tls-secret
@@ -1416,14 +1416,16 @@ haproxy:
 
 # HAProxy TLS configuration
 tls:
-  enabled: true
   # If true, skip secret creation entirely (you must manually create pemSecretName)
-  # Set this to true if you want to manually manage haproxy-tls-secret
+  # Set this to true if you want to manually manage haproxy-tls-secret. Under another name, set
+  # pemSecretName and haproxy.mountedSecrets to that name.
   manualSecret: false
   # If you have a k8s TLS secret (tls.crt/tls.key), Helm will convert it to PEM format
   # Leave empty to auto-generate self-signed certificate
   existingTLSSecret: ""            # e.g. "my-tls" (type=kubernetes.io/tls)
-  # Name of the PEM secret that HAProxy will mount
+  # Name of the PEM secret that the chart creates, or that you create with manualSecret or
+  # offlineRender.enabled. HAProxy mounts the secret named in haproxy.mountedSecrets, so a custom
+  # name must be set there too.
   pemSecretName: "haproxy-tls-secret"
   # Layout of pemSecretName when the chart does not create it (manualSecret or offlineRender.enabled):
   #   pem                - one key, pmm.pem, holding the certificate followed by the key
