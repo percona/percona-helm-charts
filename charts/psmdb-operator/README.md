@@ -22,7 +22,7 @@ Alternatively, you can install the CRDs with the separate [psmdb-operator-crds](
 When the CRDs are already installed in the cluster, install the operator with `--skip-crds` (applies to `helm install` and the first `helm upgrade --install`; works with both Helm 3 and Helm 4):
 
 ```sh
-helm install my-operator percona/psmdb-operator --version 1.24.0 --namespace my-namespace --skip-crds
+helm install my-operator percona/psmdb-operator --version 1.25.0 --namespace my-namespace --skip-crds
 ```
 
 > **Note:** Helm 3 skips CRDs that already exist, but Helm 4 applies `crds/` with server-side apply on `helm install` even when the CRDs exist:
@@ -34,7 +34,7 @@ helm install my-operator percona/psmdb-operator --version 1.24.0 --namespace my-
 
 ```sh
 helm repo add percona https://percona.github.io/percona-helm-charts/
-helm install my-operator percona/psmdb-operator --version 1.24.0 --namespace my-namespace --create-namespace
+helm install my-operator percona/psmdb-operator --version 1.25.0 --namespace my-namespace --create-namespace
 ```
 
 The chart can be customized using the following configurable parameters:
@@ -42,7 +42,7 @@ The chart can be customized using the following configurable parameters:
 | Parameter                    | Description                                                                                                  | Default                                     |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------- |
 | `image.repository`           | PSMDB Operator Container image name                                                                          | `percona/percona-server-mongodb-operator`   |
-| `image.tag`                  | PSMDB Operator Container image tag                                                                           | `1.24.0`                                    |
+| `image.tag`                  | PSMDB Operator Container image tag                                                                           | `1.25.0`                                    |
 | `image.pullPolicy`           | PSMDB Operator Container pull policy                                                                         | `IfNotPresent`                              |
 | `imagePullSecrets`           | PSMDB Operator Pod pull secret                                                                               | `[]`                                        |
 | `replicaCount`               | PSMDB Operator Pod quantity                                                                                  | `1`                                         |
@@ -97,7 +97,7 @@ The procedure depends on how the CRDs were originally installed:
   - **Apply the CRDs manually** with `kubectl`:
 
     ```sh
-    kubectl apply --server-side --force-conflicts -f https://raw.githubusercontent.com/percona/percona-server-mongodb-operator/v1.24.0/deploy/crd.yaml
+    kubectl apply --server-side --force-conflicts -f https://raw.githubusercontent.com/percona/percona-server-mongodb-operator/v1.25.0/deploy/crd.yaml
     ```
 
   - **Migrate the CRDs to the CRD chart** by following [Migrating from the `crds/` directory](https://github.com/percona/percona-helm-charts/tree/main/charts/psmdb-operator-crds#migrating-from-the-crds-directory). Subsequent CRD upgrades can then be performed with `helm upgrade`.
@@ -106,14 +106,14 @@ The procedure depends on how the CRDs were originally installed:
 
 ```sh
 helm repo update
-helm upgrade my-operator percona/psmdb-operator --version 1.24.0 --namespace my-namespace
+helm upgrade my-operator percona/psmdb-operator --version 1.25.0 --namespace my-namespace
 ```
 
 If you installed the operator with custom values, save them and pass them to the upgrade:
 
 ```sh
 helm get values my-operator --namespace my-namespace -o yaml > my-values.yaml
-helm upgrade my-operator percona/psmdb-operator --version 1.24.0 --namespace my-namespace -f my-values.yaml
+helm upgrade my-operator percona/psmdb-operator --version 1.25.0 --namespace my-namespace -f my-values.yaml
 ```
 
 > **Note:** Don't use `helm get values --all` (`-a`) or `--reuse-values`: both keep the default values of the previous chart version, including `image.tag`, so the operator image is not upgraded. If you don't want to save your values to a file, use `--reset-then-reuse-values` (Helm 3.14.0+).
